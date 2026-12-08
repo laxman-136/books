@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* NAGATERRA BOOKS Brand Tokens — Light Mode */
+  --bg-canvas: #F8F6EF;        /* Ivory */
+  --bg-surface: #FFFFFF;       /* Crisp White */
+  --bg-subtle: #F1EDE2;        /* Warm Stone */
+  --bg-sidebar: #102B24;       /* Deep Green */
+  --bg-sidebar-hover: #173D32; /* Forest Green */
+
+  --text-primary: #102B24;
+  --text-secondary: #52615C;
+  --text-muted: #768580;
+
+  --brand-forest: #173D32;
+  --brand-deep: #102B24;
+  --brand-gold: #C6A66B;
+  --brand-gold-soft: #E9DEC3;
+
+  --border-default: #E2DDD0;
+  --border-strong: #C9C1AE;
+
+  --status-success: #1B6B46;
+  --status-warning: #B87D14;
+  --status-danger: #B43232;
+  --status-info: #225D7A;
+}
+
+.dark {
+  /* NAGATERRA BOOKS Brand Tokens — Dark Mode */
+  --bg-canvas: #0B1915;
+  --bg-surface: #11241E;
+  --bg-subtle: #162E27;
+  --bg-sidebar: #08130F;
+  --bg-sidebar-hover: #173D32;
+
+  --text-primary: #F4F1EA;
+  --text-secondary: #B8C5BF;
+  --text-muted: #7E928B;
+
+  --brand-forest: #245C4C;
+  --brand-deep: #102B24;
+  --brand-gold: #C6A66B;
+  --brand-gold-soft: #3D3422;
+
+  --border-default: #203B33;
+  --border-strong: #2E5147;
+
+  --status-success: #3FA374;
+  --status-warning: #DDA43B;
+  --status-danger: #E06666;
+  --status-info: #5AA3C7;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
