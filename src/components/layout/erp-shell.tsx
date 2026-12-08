@@ -58,6 +58,7 @@ export const ERP_NAV_ITEMS: NavItem[] = [
 interface ErpShellProps {
   children: React.ReactNode;
   organizationName: string;
+  companyLogoUrl?: string | null;
   financialYearLabel: string;
   userEmail?: string;
   isConfigured: boolean;
@@ -67,6 +68,7 @@ interface ErpShellProps {
 export function ErpShell({
   children,
   organizationName,
+  companyLogoUrl,
   financialYearLabel,
   userEmail,
   isConfigured,
@@ -86,9 +88,18 @@ export function ErpShell({
       {/* Brand Mark */}
       <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
         <Link href="/dashboard" className="flex items-center gap-2.5 overflow-hidden">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--brand-gold)] text-[#102B24] font-bold text-sm">
-            NT
-          </div>
+          {companyLogoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={companyLogoUrl}
+              alt={organizationName}
+              className="h-8 w-8 shrink-0 rounded-md bg-white object-contain p-0.5"
+            />
+          ) : (
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--brand-gold)] text-[#102B24] font-bold text-sm">
+              NT
+            </div>
+          )}
           {(!collapsed || isMobile) && (
             <div className="truncate">
               <div className="text-sm font-semibold tracking-wider text-white">NAGATERRA</div>

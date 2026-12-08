@@ -49,10 +49,11 @@
   - [x] Trial Balance, Profit & Loss (Accrual/Cash), Balance Sheet, Cash Flow, AR/AP, Trade Profitability
   - [x] Centralized Document Management (Supabase Storage / Cloudflare R2 with private signed URLs) & Settings module
 
-- [ ] **Phase 8 — Finalization & Live Deployment**
-  - [x] Typecheck, ESLint, Vitest unit tests, Production Next.js build
-  - [ ] Apply SQL migrations to live Supabase project & configure `.env.local` (requires user's Supabase keys)
-  - [ ] End-to-end live DB/browser QA with authenticated user session & Vercel deployment
+- [x] **Phase 8 — Finalization & Live Deployment**
+  - [x] Typecheck, ESLint, Vitest unit tests (6 files, 16 tests), Production Next.js build
+  - [x] Applied SQL migrations (`0001`–`0007`) to live Supabase project & configured `.env.local`
+  - [x] End-to-end live DB/browser QA completed across Settings (logo + statutory validation), Accounting, Parties, Products/Services, Purchases, Inventory, Sales & Printable Invoices, and Multi-Currency Auto FX
+  - [ ] Vercel Hobby / Hostinger production deployment with environment variables configured
 
 ## Documented Accounting Assumptions
 

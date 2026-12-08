@@ -6,6 +6,7 @@ import { Lock, Plus, RotateCcw, Send, Trash2 } from "lucide-react";
 import type { AccountRecord, JournalEntryInput } from "@/lib/accounting/types";
 import { computeGeneralLedger } from "@/lib/accounting/engine";
 import { D, equalsMoney, roundMoney } from "@/lib/utils/decimal";
+import { journalEntrySchema } from "@/lib/validators/schemas";
 import {
   createAccountAction,
   createAndPostJournalAction,
@@ -307,18 +308,27 @@ export function AccountingClient({
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <Label>Narration</Label>
+                  <Label>Narration *</Label>
                   <Input
+                    required
                     value={narration}
                     onChange={(e) => setNarration(e.target.value)}
-                    placeholder="Reason for accounting entry"
+                    placeholder="e.g. Opening capital introduced"
                   />
                 </div>
               </div>
 
+              <div className="hidden sm:grid sm:grid-cols-12 gap-2 px-2.5 text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                <div className="sm:col-span-4">Ledger Account</div>
+                <div className="sm:col-span-3">Line Memo (Optional)</div>
+                <div className="sm:col-span-2">Debit (INR)</div>
+                <div className="sm:col-span-2">Credit (INR)</div>
+                <div className="sm:col-span-1" />
+              </div>
+
               <div className="space-y-2">
                 {lines.map((line, idx) => (
-                  <div key={idx} className="grid gap-2 rounded-md border border-[var(--border-default)] p-2.5 sm:grid-cols-12">
+                  <div key={idx} className="grid items-center gap-2 rounded-md border border-[var(--border-default)] p-2.5 sm:grid-cols-12">
                     <div className="sm:col-span-4">
                       <Select
                         value={line.accountId}
@@ -425,6 +435,21 @@ export function AccountingClient({
                   variant="outline"
                   disabled={busy || !isBalanced}
                   onClick={() => {
+                    const check = journalEntrySchema.safeParse({
+                      entryNumber,
+                      entryDate,
+                      entryType,
+                      narration,
+                      lines,
+                    });
+                    if (!check.success) {
+                      setFeedback({
+                        type: "err",
+                        text: check.error.issues[0]?.message ?? "Please complete all required fields.",
+                      });
+                      return;
+                    }
+                    setFeedback(null);
                     setPostMode(false);
                     setConfirmPostOpen(true);
                   }}
@@ -434,6 +459,21 @@ export function AccountingClient({
                 <Button
                   disabled={busy || !isBalanced}
                   onClick={() => {
+                    const check = journalEntrySchema.safeParse({
+                      entryNumber,
+                      entryDate,
+                      entryType,
+                      narration,
+                      lines,
+                    });
+                    if (!check.success) {
+                      setFeedback({
+                        type: "err",
+                        text: check.error.issues[0]?.message ?? "Please complete all required fields.",
+                      });
+                      return;
+                    }
+                    setFeedback(null);
                     setPostMode(true);
                     setConfirmPostOpen(true);
                   }}

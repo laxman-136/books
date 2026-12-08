@@ -2,6 +2,9 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { RefreshCw } from "lucide-react";
+import { WORLD_CURRENCIES } from "@/lib/constants/currencies";
+import { fetchFxRateToInr } from "@/lib/utils/fx-client";
 import { createAndPostPurchaseBillAction } from "@/lib/services/operations-service";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -57,7 +60,7 @@ export function PurchasesClient({
     description: products[0]?.name ?? "",
     hsnSacCode: products[0]?.hsn_sac_code ?? "",
     quantity: "100",
-    rateFc: products[0]?.purchase_price ?? "0",
+    rateFc: String(products[0]?.purchase_price ?? "0"),
     gstRatePercent: "5",
     freightBase: "0",
     postImmediately: true,
@@ -175,7 +178,7 @@ export function PurchasesClient({
                           productId: e.target.value,
                           description: p?.name ?? "",
                           hsnSacCode: p?.hsn_sac_code ?? "",
-                          rateFc: p?.purchase_price ?? "0",
+                          rateFc: String(p?.purchase_price ?? "0"),
                         });
                       }}
                     >
@@ -205,16 +208,42 @@ export function PurchasesClient({
                 <div className="grid gap-3 sm:grid-cols-4">
                   <div className="space-y-1">
                     <Label>Currency</Label>
-                    <Select value={form.currencyCode} onChange={(e) => setForm({ ...form, currencyCode: e.target.value })}>
-                      <option value="INR">INR</option>
-                      <option value="USD">USD</option>
-                      <option value="EUR">EUR</option>
-                      <option value="AED">AED</option>
+                    <Select
+                      value={form.currencyCode}
+                      onChange={async (e) => {
+                        const nextCurr = e.target.value;
+                        setForm((prev) => ({ ...prev, currencyCode: nextCurr }));
+                        const q = await fetchFxRateToInr(nextCurr, form.billDate);
+                        if (q.rate) {
+                          setForm((prev) => ({ ...prev, currencyCode: nextCurr, exchangeRate: q.rate }));
+                        }
+                      }}
+                    >
+                      {WORLD_CURRENCIES.map((cur) => (
+                        <option key={cur.code} value={cur.code}>
+                          {cur.code} — {cur.name}
+                        </option>
+                      ))}
                     </Select>
                   </div>
                   <div className="space-y-1">
                     <Label>FX Rate to INR</Label>
-                    <Input type="number" step="0.000001" value={form.exchangeRate} onChange={(e) => setForm({ ...form, exchangeRate: e.target.value })} />
+                    <div className="flex gap-1.5">
+                      <Input type="number" step="0.000001" value={form.exchangeRate} onChange={(e) => setForm({ ...form, exchangeRate: e.target.value })} />
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="outline"
+                        title="Fetch live FX rate to INR"
+                        disabled={form.currencyCode === "INR"}
+                        onClick={async () => {
+                          const q = await fetchFxRateToInr(form.currencyCode, form.billDate, true);
+                          if (q.rate) setForm((prev) => ({ ...prev, exchangeRate: q.rate }));
+                        }}
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
                   </div>
                   <div className="space-y-1">
                     <Label>GST % (Domestic)</Label>

@@ -15,7 +15,7 @@ export default async function ProductsPage() {
     const [p, u, t] = await Promise.all([
       supabase
         .from("products")
-        .select("id, sku, name, product_type, hsn_sac_code, purchase_price, sales_price, reorder_level, track_inventory, units(code)")
+        .select("id, sku, name, product_type, hsn_sac_code, unit_id, default_tax_rate_id, purchase_price, sales_price, reorder_level, weight_kg, volume_cbm, track_inventory, track_batches, track_expiry, is_active, units(code)")
         .eq("organization_id", ctx.organizationId)
         .order("name"),
       supabase.from("units").select("id, code, name").eq("organization_id", ctx.organizationId),

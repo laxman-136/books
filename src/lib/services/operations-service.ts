@@ -8,7 +8,7 @@ import { fetchOrganizationAccounts } from "./erp-data";
 import { computeGstLine } from "@/lib/gst/engine";
 import { quoteOutgoingWacCost } from "@/lib/inventory/engine";
 import { computeRealisedFxGainLoss } from "@/lib/accounting/engine";
-import { SYSTEM_ACCOUNT_CODES } from "@/lib/constants/india";
+import { INDIAN_STATES, SYSTEM_ACCOUNT_CODES } from "@/lib/constants/india";
 import { D, roundMoney, toDbString } from "@/lib/utils/decimal";
 import {
   expenseSchema,
@@ -26,10 +26,27 @@ export async function createPartyAction(raw: unknown) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid party details." };
   }
 
+  const d = parsed.data;
+  const isIndia = d.country.trim().toLowerCase() === "india";
+  if (d.gstin && isIndia && d.gstin.slice(0, 2) !== d.stateCode) {
+    return {
+      error: `GSTIN state prefix (${d.gstin.slice(0, 2)}) does not match selected State (${d.stateCode}).`,
+    };
+  }
+  if (d.gstin && d.pan && isIndia && d.gstin.slice(2, 12) !== d.pan) {
+    return {
+      error: `PAN embedded in GSTIN (${d.gstin.slice(2, 12)}) does not match entered PAN (${d.pan}).`,
+    };
+  }
+
+  const resolvedStateCode = isIndia ? d.stateCode || "27" : "97";
+  const resolvedStateName = isIndia
+    ? INDIAN_STATES.find((s) => s.code === resolvedStateCode)?.name ?? null
+    : d.stateName || null;
+
   const supabase = await createServerSupabaseClient();
   if (!supabase) return { error: "Database not configured." };
 
-  const d = parsed.data;
   const { error } = await supabase.from("parties").insert({
     organization_id: ctx.organizationId,
     code: d.code,
@@ -39,19 +56,179 @@ export async function createPartyAction(raw: unknown) {
     contact_person: d.contactPerson || null,
     email: d.email || null,
     phone: d.phone || null,
-    gstin: d.gstin || null,
-    pan: d.pan || null,
-    state_code: d.stateCode || null,
+    gstin: isIndia ? d.gstin || null : null,
+    pan: isIndia ? d.pan || null : null,
+    state_code: resolvedStateCode,
+    state_name: resolvedStateName,
     country: d.country,
     currency_code: d.currencyCode,
     payment_terms_days: d.paymentTermsDays,
-    credit_limit: toDbString(d.creditLimit, 4),
-    opening_balance: toDbString(d.openingBalance, 4),
+    credit_limit: toDbString(d.creditLimit || "0", 4),
+    opening_balance: toDbString(d.openingBalance || "0", 4),
     opening_balance_type: d.openingBalanceType,
   });
 
-  if (error) return { error: error.message };
+  if (error) {
+    if (error.code === "23505") {
+      return { error: `Party code "${d.code}" already exists. Choose a unique code.` };
+    }
+    return { error: error.message };
+  }
   revalidatePath("/parties");
+  return { success: true };
+}
+
+export async function togglePartyActiveAction(partyId: string, isActive: boolean) {
+  const ctx = await getErpContext({ requireAuth: true });
+  if (!ctx.organizationId) return { error: "Organization not found." };
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { error: "Database not configured." };
+
+  const { error } = await supabase
+    .from("parties")
+    .update({ is_active: isActive })
+    .eq("id", partyId)
+    .eq("organization_id", ctx.organizationId);
+
+  if (error) return { error: error.message };
+
+  await supabase.from("audit_logs").insert({
+    organization_id: ctx.organizationId,
+    actor_id: ctx.userId,
+    entity_type: "party",
+    entity_id: partyId,
+    action: isActive ? "reactivate" : "archive",
+  });
+
+  revalidatePath("/parties");
+  revalidatePath("/sales");
+  revalidatePath("/purchases");
+  revalidatePath("/import-export");
+  return { success: true };
+}
+
+export async function updatePartyAction(partyId: string, raw: unknown) {
+  const ctx = await getErpContext({ requireAuth: true });
+  if (!ctx.organizationId) return { error: "Organization not found." };
+
+  const parsed = partySchema.safeParse(raw);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid party details." };
+  }
+
+  const d = parsed.data;
+  const isIndia = d.country.trim().toLowerCase() === "india";
+  if (d.gstin && isIndia && d.gstin.slice(0, 2) !== d.stateCode) {
+    return {
+      error: `GSTIN state prefix (${d.gstin.slice(0, 2)}) does not match selected State (${d.stateCode}).`,
+    };
+  }
+  if (d.gstin && d.pan && isIndia && d.gstin.slice(2, 12) !== d.pan) {
+    return {
+      error: `PAN embedded in GSTIN (${d.gstin.slice(2, 12)}) does not match entered PAN (${d.pan}).`,
+    };
+  }
+
+  const resolvedStateCode = isIndia ? d.stateCode || "27" : "97";
+  const resolvedStateName = isIndia
+    ? INDIAN_STATES.find((s) => s.code === resolvedStateCode)?.name ?? null
+    : d.stateName || null;
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { error: "Database not configured." };
+
+  const { error } = await supabase
+    .from("parties")
+    .update({
+      code: d.code,
+      party_type: d.partyType,
+      name: d.name,
+      company_name: d.companyName || null,
+      contact_person: d.contactPerson || null,
+      email: d.email || null,
+      phone: d.phone || null,
+      gstin: isIndia ? d.gstin || null : null,
+      pan: isIndia ? d.pan || null : null,
+      state_code: resolvedStateCode,
+      state_name: resolvedStateName,
+      country: d.country,
+      currency_code: d.currencyCode,
+      payment_terms_days: d.paymentTermsDays,
+    })
+    .eq("id", partyId)
+    .eq("organization_id", ctx.organizationId);
+
+  if (error) {
+    if (error.code === "23505") {
+      return { error: `Party code "${d.code}" already exists. Choose a unique code.` };
+    }
+    return { error: error.message };
+  }
+
+  await supabase.from("audit_logs").insert({
+    organization_id: ctx.organizationId,
+    actor_id: ctx.userId,
+    entity_type: "party",
+    entity_id: partyId,
+    action: "update",
+    after_data: { code: d.code, name: d.name, party_type: d.partyType },
+  });
+
+  revalidatePath("/parties");
+  revalidatePath("/sales");
+  revalidatePath("/purchases");
+  revalidatePath("/import-export");
+  return { success: true };
+}
+
+export async function deleteUnusedPartyAction(partyId: string) {
+  const ctx = await getErpContext({ requireAuth: true });
+  if (!ctx.organizationId) return { error: "Organization not found." };
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { error: "Database not configured." };
+
+  // Enforce ERP integrity: never hard-delete a party referenced by any ledger or trade record
+  const checks = await Promise.all([
+    supabase.from("sales_invoices").select("id", { count: "exact", head: true }).eq("organization_id", ctx.organizationId).eq("party_id", partyId),
+    supabase.from("purchase_bills").select("id", { count: "exact", head: true }).eq("organization_id", ctx.organizationId).eq("party_id", partyId),
+    supabase.from("receipts").select("id", { count: "exact", head: true }).eq("organization_id", ctx.organizationId).eq("party_id", partyId),
+    supabase.from("payments").select("id", { count: "exact", head: true }).eq("organization_id", ctx.organizationId).eq("party_id", partyId),
+    supabase.from("expenses").select("id", { count: "exact", head: true }).eq("organization_id", ctx.organizationId).eq("party_id", partyId),
+    supabase.from("journal_entry_lines").select("id", { count: "exact", head: true }).eq("organization_id", ctx.organizationId).eq("party_id", partyId),
+    supabase.from("import_shipments").select("id", { count: "exact", head: true }).eq("organization_id", ctx.organizationId).eq("supplier_id", partyId),
+    supabase.from("export_shipments").select("id", { count: "exact", head: true }).eq("organization_id", ctx.organizationId).eq("customer_id", partyId),
+  ]);
+
+  const totalRefs = checks.reduce((sum, res) => sum + (res.count ?? 0), 0);
+  if (totalRefs > 0) {
+    return {
+      error:
+        "Cannot delete this party because it has linked transactions or ledger entries. Archive (Deactivate) it instead to preserve accounting & GST audit history.",
+    };
+  }
+
+  const { error } = await supabase
+    .from("parties")
+    .delete()
+    .eq("id", partyId)
+    .eq("organization_id", ctx.organizationId);
+
+  if (error) return { error: error.message };
+
+  await supabase.from("audit_logs").insert({
+    organization_id: ctx.organizationId,
+    actor_id: ctx.userId,
+    entity_type: "party",
+    entity_id: partyId,
+    action: "delete_unused",
+  });
+
+  revalidatePath("/parties");
+  revalidatePath("/sales");
+  revalidatePath("/purchases");
+  revalidatePath("/import-export");
   return { success: true };
 }
 
@@ -68,6 +245,7 @@ export async function createProductAction(raw: unknown) {
   if (!supabase) return { error: "Database not configured." };
 
   const d = parsed.data;
+  const isService = d.productType === "service";
   const { error } = await supabase.from("products").insert({
     organization_id: ctx.organizationId,
     sku: d.sku,
@@ -77,19 +255,158 @@ export async function createProductAction(raw: unknown) {
     unit_id: d.unitId,
     category_id: d.categoryId || null,
     default_tax_rate_id: d.defaultTaxRateId || null,
-    purchase_price: toDbString(d.purchasePrice, 4),
-    sales_price: toDbString(d.salesPrice, 4),
-    reorder_level: toDbString(d.reorderLevel, 4),
-    weight_kg: toDbString(d.weightKg, 4),
-    volume_cbm: toDbString(d.volumeCbm, 6),
-    track_inventory: d.trackInventory,
-    track_batches: d.trackBatches,
-    track_expiry: d.trackExpiry,
+    purchase_price: toDbString(d.purchasePrice || "0", 4),
+    sales_price: toDbString(d.salesPrice || "0", 4),
+    reorder_level: isService ? "0.0000" : toDbString(d.reorderLevel || "0", 4),
+    weight_kg: isService ? "0.0000" : toDbString(d.weightKg || "0", 4),
+    volume_cbm: isService ? "0.000000" : toDbString(d.volumeCbm || "0", 6),
+    track_inventory: isService ? false : d.trackInventory,
+    track_batches: isService ? false : d.trackBatches,
+    track_expiry: isService ? false : d.trackExpiry,
   });
 
-  if (error) return { error: error.message };
+  if (error) {
+    if (error.code === "23505") {
+      return { error: `SKU "${d.sku}" already exists. Choose a unique SKU.` };
+    }
+    return { error: error.message };
+  }
   revalidatePath("/products");
   revalidatePath("/inventory");
+  return { success: true };
+}
+
+export async function updateProductAction(productId: string, raw: unknown) {
+  const ctx = await getErpContext({ requireAuth: true });
+  if (!ctx.organizationId) return { error: "Organization not found." };
+
+  const parsed = productSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid product details." };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { error: "Database not configured." };
+
+  const d = parsed.data;
+  const isService = d.productType === "service";
+  const { error } = await supabase
+    .from("products")
+    .update({
+      sku: d.sku,
+      name: d.name,
+      product_type: d.productType,
+      hsn_sac_code: d.hsnSacCode || null,
+      unit_id: d.unitId,
+      category_id: d.categoryId || null,
+      default_tax_rate_id: d.defaultTaxRateId || null,
+      purchase_price: toDbString(d.purchasePrice || "0", 4),
+      sales_price: toDbString(d.salesPrice || "0", 4),
+      reorder_level: isService ? "0.0000" : toDbString(d.reorderLevel || "0", 4),
+      weight_kg: isService ? "0.0000" : toDbString(d.weightKg || "0", 4),
+      volume_cbm: isService ? "0.000000" : toDbString(d.volumeCbm || "0", 6),
+      track_inventory: isService ? false : d.trackInventory,
+      track_batches: isService ? false : d.trackBatches,
+      track_expiry: isService ? false : d.trackExpiry,
+    })
+    .eq("id", productId)
+    .eq("organization_id", ctx.organizationId);
+
+  if (error) {
+    if (error.code === "23505") {
+      return { error: `SKU "${d.sku}" already exists. Choose a unique SKU.` };
+    }
+    return { error: error.message };
+  }
+
+  await supabase.from("audit_logs").insert({
+    organization_id: ctx.organizationId,
+    actor_id: ctx.userId,
+    entity_type: "product",
+    entity_id: productId,
+    action: "update",
+    after_data: { sku: d.sku, name: d.name, product_type: d.productType },
+  });
+
+  revalidatePath("/products");
+  revalidatePath("/inventory");
+  revalidatePath("/sales");
+  revalidatePath("/purchases");
+  return { success: true };
+}
+
+export async function toggleProductActiveAction(productId: string, isActive: boolean) {
+  const ctx = await getErpContext({ requireAuth: true });
+  if (!ctx.organizationId) return { error: "Organization not found." };
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { error: "Database not configured." };
+
+  const { error } = await supabase
+    .from("products")
+    .update({ is_active: isActive })
+    .eq("id", productId)
+    .eq("organization_id", ctx.organizationId);
+
+  if (error) return { error: error.message };
+
+  await supabase.from("audit_logs").insert({
+    organization_id: ctx.organizationId,
+    actor_id: ctx.userId,
+    entity_type: "product",
+    entity_id: productId,
+    action: isActive ? "reactivate" : "archive",
+  });
+
+  revalidatePath("/products");
+  revalidatePath("/inventory");
+  revalidatePath("/sales");
+  revalidatePath("/purchases");
+  return { success: true };
+}
+
+export async function deleteUnusedProductAction(productId: string) {
+  const ctx = await getErpContext({ requireAuth: true });
+  if (!ctx.organizationId) return { error: "Organization not found." };
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return { error: "Database not configured." };
+
+  const checks = await Promise.all([
+    supabase.from("stock_movements").select("id", { count: "exact", head: true }).eq("organization_id", ctx.organizationId).eq("product_id", productId),
+    supabase.from("sales_invoice_items").select("id", { count: "exact", head: true }).eq("organization_id", ctx.organizationId).eq("product_id", productId),
+    supabase.from("purchase_bill_items").select("id", { count: "exact", head: true }).eq("organization_id", ctx.organizationId).eq("product_id", productId),
+    supabase.from("landed_cost_allocations").select("id", { count: "exact", head: true }).eq("organization_id", ctx.organizationId).eq("product_id", productId),
+  ]);
+
+  const totalRefs = checks.reduce((sum, res) => sum + (res.count ?? 0), 0);
+  if (totalRefs > 0) {
+    return {
+      error:
+        "Cannot delete this product because it has stock movements, invoices, or purchase bills. Archive (Deactivate) it instead to preserve inventory & ledger history.",
+    };
+  }
+
+  const { error } = await supabase
+    .from("products")
+    .delete()
+    .eq("id", productId)
+    .eq("organization_id", ctx.organizationId);
+
+  if (error) return { error: error.message };
+
+  await supabase.from("audit_logs").insert({
+    organization_id: ctx.organizationId,
+    actor_id: ctx.userId,
+    entity_type: "product",
+    entity_id: productId,
+    action: "delete_unused",
+  });
+
+  revalidatePath("/products");
+  revalidatePath("/inventory");
+  revalidatePath("/sales");
+  revalidatePath("/purchases");
   return { success: true };
 }
 

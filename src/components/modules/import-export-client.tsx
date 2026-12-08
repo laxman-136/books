@@ -2,8 +2,10 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Globe2 } from "lucide-react";
+import { Globe2, RefreshCw } from "lucide-react";
 import { INCOTERMS } from "@/lib/constants/india";
+import { WORLD_CURRENCIES } from "@/lib/constants/currencies";
+import { fetchFxRateToInr } from "@/lib/utils/fx-client";
 import type { AllocationMethod } from "@/lib/trade/engine";
 import {
   addImportShipmentCostAndAllocateAction,
@@ -228,19 +230,41 @@ export function ImportExportClient({
                 <div className="space-y-1">
                   <Label>Currency & Value</Label>
                   <div className="flex gap-1">
-                    <Select value={impForm.currencyCode} onChange={(e) => setImpForm({ ...impForm, currencyCode: e.target.value })} className="w-24">
-                      <option value="USD">USD</option>
-                      <option value="EUR">EUR</option>
-                      <option value="AED">AED</option>
-                      <option value="GBP">GBP</option>
-                      <option value="INR">INR</option>
+                    <Select
+                      value={impForm.currencyCode}
+                      onChange={async (e) => {
+                        const nextCurr = e.target.value;
+                        setImpForm((prev) => ({ ...prev, currencyCode: nextCurr }));
+                        const q = await fetchFxRateToInr(nextCurr);
+                        if (q.rate) setImpForm((prev) => ({ ...prev, currencyCode: nextCurr, exchangeRate: q.rate }));
+                      }}
+                      className="w-28"
+                    >
+                      {WORLD_CURRENCIES.map((c) => (
+                        <option key={c.code} value={c.code}>{c.code}</option>
+                      ))}
                     </Select>
                     <Input type="number" step="0.01" value={impForm.goodsValueFc} onChange={(e) => setImpForm({ ...impForm, goodsValueFc: e.target.value })} />
                   </div>
                 </div>
                 <div className="space-y-1">
                   <Label>FX Rate to INR</Label>
-                  <Input type="number" step="0.000001" value={impForm.exchangeRate} onChange={(e) => setImpForm({ ...impForm, exchangeRate: e.target.value })} />
+                  <div className="flex gap-1.5">
+                    <Input type="number" step="0.000001" value={impForm.exchangeRate} onChange={(e) => setImpForm({ ...impForm, exchangeRate: e.target.value })} />
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="outline"
+                      title="Fetch live FX rate to INR"
+                      disabled={impForm.currencyCode === "INR"}
+                      onClick={async () => {
+                        const q = await fetchFxRateToInr(impForm.currencyCode, undefined, true);
+                        if (q.rate) setImpForm((prev) => ({ ...prev, exchangeRate: q.rate }));
+                      }}
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
                 </div>
                 <div className="space-y-1">
                   <Label>Link Import Bill (Optional)</Label>
@@ -460,11 +484,18 @@ export function ImportExportClient({
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1">
                       <Label>From</Label>
-                      <Select value={fxForm.fromCurrency} onChange={(e) => setFxForm({ ...fxForm, fromCurrency: e.target.value })}>
-                        <option value="USD">USD</option>
-                        <option value="EUR">EUR</option>
-                        <option value="AED">AED</option>
-                        <option value="GBP">GBP</option>
+                      <Select
+                        value={fxForm.fromCurrency}
+                        onChange={async (e) => {
+                          const nextCurr = e.target.value;
+                          setFxForm((prev) => ({ ...prev, fromCurrency: nextCurr }));
+                          const q = await fetchFxRateToInr(nextCurr, fxForm.effectiveDate, true);
+                          if (q.rate) setFxForm((prev) => ({ ...prev, fromCurrency: nextCurr, rate: q.rate }));
+                        }}
+                      >
+                        {WORLD_CURRENCIES.filter((c) => c.code !== "INR").map((c) => (
+                          <option key={c.code} value={c.code}>{c.code} — {c.name}</option>
+                        ))}
                       </Select>
                     </div>
                     <div className="space-y-1">
@@ -474,7 +505,21 @@ export function ImportExportClient({
                   </div>
                   <div className="space-y-1">
                     <Label>Rate (INR per 1 unit)</Label>
-                    <Input type="number" step="0.000001" required value={fxForm.rate} onChange={(e) => setFxForm({ ...fxForm, rate: e.target.value })} />
+                    <div className="flex gap-1.5">
+                      <Input type="number" step="0.000001" required value={fxForm.rate} onChange={(e) => setFxForm({ ...fxForm, rate: e.target.value })} />
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="outline"
+                        title="Fetch live FX rate"
+                        onClick={async () => {
+                          const q = await fetchFxRateToInr(fxForm.fromCurrency, fxForm.effectiveDate, true);
+                          if (q.rate) setFxForm((prev) => ({ ...prev, rate: q.rate }));
+                        }}
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
                   </div>
                   <div className="space-y-1">
                     <Label>Effective Date</Label>

@@ -23,6 +23,7 @@ export default async function PurchasesPage() {
         .from("parties")
         .select("id, name")
         .eq("organization_id", ctx.organizationId)
+        .eq("is_active", true)
         .in("party_type", ["supplier", "both"])
         .order("name"),
       supabase

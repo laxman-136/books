@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
+import { getStorageProvider } from "@/lib/storage";
 
 export interface ErpContext {
   isConfigured: boolean;
@@ -10,12 +11,23 @@ export interface ErpContext {
   userEmail: string | null;
   organizationId: string | null;
   organizationName: string;
+  companyLogoUrl: string | null;
   roleCode: string;
   financialYearId: string | null;
   financialYearCode: string;
   financialYearLabel: string;
   accountingBasis: "accrual" | "cash";
   baseCurrency: string;
+}
+
+export async function getSignedLogoUrl(objectKey: string | null | undefined): Promise<string | null> {
+  if (!objectKey) return null;
+  try {
+    const storage = getStorageProvider();
+    return await storage.getSignedUrl(objectKey, 3600);
+  } catch {
+    return null;
+  }
 }
 
 export async function getErpContext(options?: { requireAuth?: boolean }): Promise<ErpContext> {
@@ -27,6 +39,7 @@ export async function getErpContext(options?: { requireAuth?: boolean }): Promis
       userEmail: null,
       organizationId: null,
       organizationName: "NAGATERRA",
+      companyLogoUrl: null,
       roleCode: "owner",
       financialYearId: null,
       financialYearCode: "FY2026-27",
@@ -44,6 +57,7 @@ export async function getErpContext(options?: { requireAuth?: boolean }): Promis
       userEmail: null,
       organizationId: null,
       organizationName: "NAGATERRA",
+      companyLogoUrl: null,
       roleCode: "owner",
       financialYearId: null,
       financialYearCode: "FY2026-27",
@@ -67,6 +81,7 @@ export async function getErpContext(options?: { requireAuth?: boolean }): Promis
       userEmail: null,
       organizationId: null,
       organizationName: "NAGATERRA",
+      companyLogoUrl: null,
       roleCode: "viewer",
       financialYearId: null,
       financialYearCode: "FY2026-27",
@@ -116,9 +131,10 @@ export async function getErpContext(options?: { requireAuth?: boolean }): Promis
   let fyCode = "FY2026-27";
   let fyLabel = "FY 2026-27";
   let accountingBasis: "accrual" | "cash" = "accrual";
+  let companyLogoUrl: string | null = null;
 
   if (orgId) {
-    const [{ data: fy }, { data: appSettings }] = await Promise.all([
+    const [{ data: fy }, { data: appSettings }, { data: compSettings }] = await Promise.all([
       supabase
         .from("financial_years")
         .select("id, code, name")
@@ -131,6 +147,11 @@ export async function getErpContext(options?: { requireAuth?: boolean }): Promis
         .select("accounting_basis")
         .eq("organization_id", orgId)
         .maybeSingle(),
+      supabase
+        .from("company_settings")
+        .select("logo_object_key")
+        .eq("organization_id", orgId)
+        .maybeSingle(),
     ]);
 
     if (fy) {
@@ -141,6 +162,7 @@ export async function getErpContext(options?: { requireAuth?: boolean }): Promis
     if (appSettings?.accounting_basis === "cash") {
       accountingBasis = "cash";
     }
+    companyLogoUrl = await getSignedLogoUrl(compSettings?.logo_object_key);
   }
 
   return {
@@ -149,6 +171,7 @@ export async function getErpContext(options?: { requireAuth?: boolean }): Promis
     userEmail: user.email ?? null,
     organizationId: orgId,
     organizationName: orgRel?.name ?? "NAGATERRA",
+    companyLogoUrl,
     roleCode: roleRel?.code ?? "owner",
     financialYearId: fyId,
     financialYearCode: fyCode,

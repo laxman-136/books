@@ -8,6 +8,7 @@ export default async function ErpLayout({ children }: { children: React.ReactNod
   return (
     <ErpShell
       organizationName={ctx.organizationName}
+      companyLogoUrl={ctx.companyLogoUrl}
       financialYearLabel={ctx.financialYearLabel}
       userEmail={ctx.userEmail ?? undefined}
       isConfigured={ctx.isConfigured}

@@ -26,6 +26,7 @@ export default async function SalesPage() {
         .from("parties")
         .select("id, name, state_code, currency_code")
         .eq("organization_id", ctx.organizationId)
+        .eq("is_active", true)
         .in("party_type", ["customer", "both"])
         .order("name"),
       supabase

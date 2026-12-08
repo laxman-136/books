@@ -1,5 +1,5 @@
 import { PageHeader } from "@/components/shared/page-header";
-import { getErpContext } from "@/lib/services/auth-context";
+import { getErpContext, getSignedLogoUrl } from "@/lib/services/auth-context";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { SettingsClient } from "@/components/modules/settings-client";
 
@@ -27,6 +27,8 @@ export default async function SettingsPage() {
     app = a.data;
   }
 
+  const initialLogoUrl = await getSignedLogoUrl(company?.logo_object_key);
+
   return (
     <div>
       <PageHeader
@@ -37,6 +39,7 @@ export default async function SettingsPage() {
       <SettingsClient
         isConfigured={ctx.isConfigured}
         storageProvider={process.env.STORAGE_PROVIDER || "supabase"}
+        initialLogoUrl={initialLogoUrl}
         company={company}
         app={app}
       />

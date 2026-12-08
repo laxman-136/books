@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { getErpContext } from "@/lib/services/auth-context";
+import { getErpContext, getSignedLogoUrl } from "@/lib/services/auth-context";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
 import { MoneyDisplay } from "@/components/shared/money-display";
@@ -33,6 +33,7 @@ export default async function SalesInvoiceDetailPage({
 
   if (!invoice) notFound();
   const party = Array.isArray(invoice.parties) ? invoice.parties[0] : invoice.parties;
+  const logoUrl = await getSignedLogoUrl(company?.logo_object_key);
 
   return (
     <div className="space-y-4">
@@ -49,10 +50,19 @@ export default async function SalesInvoiceDetailPage({
       <div className="mx-auto max-w-4xl rounded-lg border border-[var(--border-default)] bg-white p-8 text-[#102B24] shadow-sm">
         <div className="flex flex-wrap items-start justify-between border-b-2 border-[#173D32] pb-6">
           <div>
-            <div className="inline-flex items-center gap-2">
-              <div className="flex h-9 w-9 items-center justify-center rounded bg-[#173D32] text-[#C6A66B] font-bold">
-                NT
-              </div>
+            <div className="inline-flex items-center gap-3">
+              {logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={logoUrl}
+                  alt={company?.company_name ?? "NAGATERRA"}
+                  className="h-11 w-auto max-w-[140px] object-contain"
+                />
+              ) : (
+                <div className="flex h-9 w-9 items-center justify-center rounded bg-[#173D32] text-[#C6A66B] font-bold">
+                  NT
+                </div>
+              )}
               <div>
                 <h1 className="text-xl font-bold tracking-wider">{company?.company_name ?? "NAGATERRA"}</h1>
                 <p className="text-xs text-[#52615C]">{company?.trade_name ?? "NAGATERRA GLOBAL TRADE"}</p>

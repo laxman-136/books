@@ -6,7 +6,8 @@ import { getErpContext } from "./auth-context";
 import { fetchOrganizationAccounts } from "./erp-data";
 import { allocateLandedCosts, type AllocationMethod } from "@/lib/trade/engine";
 import { parseBankStatementCsv, type BankCsvMapping } from "@/lib/banking/engine";
-import { SYSTEM_ACCOUNT_CODES } from "@/lib/constants/india";
+import { INDIAN_STATES, SYSTEM_ACCOUNT_CODES } from "@/lib/constants/india";
+import { companySettingsSchema } from "@/lib/validators/schemas";
 import { D, roundMoney, toDbString } from "@/lib/utils/decimal";
 
 export async function createImportShipmentAction(input: {
@@ -379,46 +380,53 @@ export async function importBankStatementCsvAction(input: {
   return { success: true, count: parsed.length };
 }
 
-export async function updateCompanySettingsAction(input: {
-  companyName: string;
-  tradeName: string;
-  gstin: string;
-  pan: string;
-  iecCode: string;
-  stateCode: string;
-  addressLine1: string;
-  city: string;
-  email: string;
-  phone: string;
-  bankName: string;
-  bankAccountNumber: string;
-  bankIfsc: string;
-  invoiceFooter: string;
-  accountingBasis: "accrual" | "cash";
-  allowNegativeStock: boolean;
-}) {
+export async function updateCompanySettingsAction(raw: unknown) {
   const ctx = await getErpContext({ requireAuth: true });
   if (!ctx.organizationId) return { error: "Organization context missing." };
+
+  const parsed = companySettingsSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid company settings." };
+  }
+
+  const input = parsed.data;
+  if (input.gstin && input.gstin.slice(0, 2) !== input.stateCode) {
+    return {
+      error: `GSTIN state prefix (${input.gstin.slice(0, 2)}) does not match Home State (${input.stateCode}).`,
+    };
+  }
+  if (input.gstin && input.pan && input.gstin.slice(2, 12) !== input.pan) {
+    return {
+      error: `PAN embedded in GSTIN (${input.gstin.slice(2, 12)}) does not match entered PAN (${input.pan}).`,
+    };
+  }
+
   const supabase = await createServerSupabaseClient();
   if (!supabase) return { error: "Database not configured." };
+
+  const stateName =
+    INDIAN_STATES.find((s) => s.code === input.stateCode)?.name ?? "Maharashtra";
 
   const [{ error: cErr }, { error: aErr }] = await Promise.all([
     supabase
       .from("company_settings")
       .update({
         company_name: input.companyName,
-        trade_name: input.tradeName,
+        trade_name: input.tradeName || null,
         gstin: input.gstin || null,
         pan: input.pan || null,
         iec_code: input.iecCode || null,
         state_code: input.stateCode,
+        state_name: stateName,
         address_line1: input.addressLine1 || null,
         city: input.city || null,
+        postal_code: input.postalCode || null,
         email: input.email || null,
         phone: input.phone || null,
         bank_name: input.bankName || null,
         bank_account_number: input.bankAccountNumber || null,
         bank_ifsc: input.bankIfsc || null,
+        bank_swift: input.bankSwift || null,
         invoice_footer: input.invoiceFooter,
       })
       .eq("organization_id", ctx.organizationId),

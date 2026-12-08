@@ -10,14 +10,40 @@ export class SupabaseStorageProvider implements StorageProvider {
     this.bucketName = bucketName;
   }
 
+  private async ensurePrivateBucket() {
+    const admin = createAdminSupabaseClient();
+    const { data: existing } = await admin.storage.getBucket(this.bucketName);
+    if (!existing) {
+      const { error } = await admin.storage.createBucket(this.bucketName, {
+        public: false,
+        fileSizeLimit: 15 * 1024 * 1024,
+      });
+      if (error && !error.message.toLowerCase().includes("already exists")) {
+        throw new Error(`Could not create private storage bucket "${this.bucketName}": ${error.message}`);
+      }
+    }
+  }
+
   async upload(params: UploadObjectParams): Promise<{ bucket: string; objectKey: string }> {
     const admin = createAdminSupabaseClient();
-    const { error } = await admin.storage
+    let { error } = await admin.storage
       .from(this.bucketName)
       .upload(params.objectKey, params.body, {
         contentType: params.contentType,
         upsert: false,
       });
+
+    if (error && error.message.toLowerCase().includes("bucket not found")) {
+      await this.ensurePrivateBucket();
+      const retry = await admin.storage
+        .from(this.bucketName)
+        .upload(params.objectKey, params.body, {
+          contentType: params.contentType,
+          upsert: false,
+        });
+      error = retry.error;
+    }
+
     if (error) {
       throw new Error(`Supabase Storage upload failed: ${error.message}`);
     }

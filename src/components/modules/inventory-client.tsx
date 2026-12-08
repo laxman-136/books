@@ -58,7 +58,7 @@ export function InventoryClient({
     warehouseId: warehouses[0]?.id ?? "",
     adjustmentKind: "opening" as "opening" | "adjustment_in" | "adjustment_out",
     quantity: "100",
-    unitCost: products[0]?.purchase_price ?? "0",
+    unitCost: String(products[0]?.purchase_price ?? "0"),
     batchNumber: "",
     expiryDate: "",
     notes: "",
@@ -178,7 +178,7 @@ export function InventoryClient({
                     value={form.productId}
                     onChange={(e) => {
                       const p = products.find((x) => x.id === e.target.value);
-                      setForm({ ...form, productId: e.target.value, unitCost: p?.purchase_price ?? "0" });
+                      setForm({ ...form, productId: e.target.value, unitCost: String(p?.purchase_price ?? "0") });
                     }}
                   >
                     {products.map((p) => (

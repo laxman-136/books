@@ -148,8 +148,18 @@ export function BankingClient({
                     <Input value={acctForm.accountNumberMasked} onChange={(e) => setAcctForm({ ...acctForm, accountNumberMasked: e.target.value })} placeholder="XXXX-4821" />
                   </div>
                   <div className="space-y-1">
-                    <Label>IFSC</Label>
-                    <Input value={acctForm.ifscCode} onChange={(e) => setAcctForm({ ...acctForm, ifscCode: e.target.value })} />
+                    <Label>IFSC (11 chars)</Label>
+                    <Input
+                      maxLength={11}
+                      placeholder="HDFC0001234"
+                      value={acctForm.ifscCode}
+                      onChange={(e) =>
+                        setAcctForm({
+                          ...acctForm,
+                          ifscCode: e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, ""),
+                        })
+                      }
+                    />
                   </div>
                 </div>
                 <div className="space-y-1">

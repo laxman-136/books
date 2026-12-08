@@ -3,9 +3,11 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, Printer, ReceiptText } from "lucide-react";
+import { Plus, Printer, ReceiptText, RefreshCw } from "lucide-react";
 import { computeGstLine } from "@/lib/gst/engine";
 import { INDIAN_STATES } from "@/lib/constants/india";
+import { WORLD_CURRENCIES } from "@/lib/constants/currencies";
+import { fetchFxRateToInr } from "@/lib/utils/fx-client";
 import {
   createSalesInvoiceAction,
   postSalesInvoiceAction,
@@ -70,6 +72,18 @@ export function SalesClient({
   const [exportType, setExportType] = React.useState<"lut_zero_rated" | "with_igst">("lut_zero_rated");
   const [currencyCode, setCurrencyCode] = React.useState("INR");
   const [exchangeRate, setExchangeRate] = React.useState("1.000000");
+  const [fxLoading, setFxLoading] = React.useState(false);
+
+  const loadInvoiceFx = React.useCallback(async (curr: string, date: string, live = false) => {
+    setFxLoading(true);
+    const quote = await fetchFxRateToInr(curr, date, live);
+    setFxLoading(false);
+    if (quote.rate) {
+      setExchangeRate(quote.rate);
+    } else if (quote.error) {
+      setFeedback({ type: "err", text: quote.error });
+    }
+  }, []);
 
   const [items, setItems] = React.useState([
     {
@@ -79,7 +93,7 @@ export function SalesClient({
       hsnSacCode: products[0]?.hsn_sac_code ?? "",
       quantity: "100",
       unitCode: "KG",
-      rateFc: products[0]?.sales_price ?? "0",
+      rateFc: String(products[0]?.sales_price ?? "0"),
       discountFc: "0",
       gstRatePercent: "5",
     },
@@ -318,7 +332,28 @@ export function SalesClient({
               <div className="grid gap-3 sm:grid-cols-4">
                 <div className="space-y-1">
                   <Label>Customer</Label>
-                  <Select value={partyId} onChange={(e) => setPartyId(e.target.value)}>
+                  <Select
+                    value={partyId}
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      setPartyId(nextId);
+                      const c = customers.find((x) => x.id === nextId);
+                      if (c) {
+                        const nextPos = c.state_code || companyStateCode;
+                        const nextCurrency = c.currency_code || "INR";
+                        const exportCust = nextPos === "97" || nextCurrency !== "INR";
+                        setPosState(nextPos);
+                        setCurrencyCode(nextCurrency);
+                        setIsExport(exportCust);
+                        void loadInvoiceFx(nextCurrency, invoiceDate);
+                        if (exportCust && documentType === "invoice") {
+                          setDocumentType("export_invoice");
+                        } else if (!exportCust && documentType === "export_invoice") {
+                          setDocumentType("invoice");
+                        }
+                      }
+                    }}
+                  >
                     <option value="">Select Customer</option>
                     {customers.map((c) => (
                       <option key={c.id} value={c.id}>{c.name}</option>
@@ -335,17 +370,36 @@ export function SalesClient({
                 </div>
                 <div className="space-y-1">
                   <Label>Currency</Label>
-                  <Select value={currencyCode} onChange={(e) => setCurrencyCode(e.target.value)}>
-                    <option value="INR">INR</option>
-                    <option value="USD">USD</option>
-                    <option value="EUR">EUR</option>
-                    <option value="AED">AED</option>
-                    <option value="GBP">GBP</option>
+                  <Select
+                    value={currencyCode}
+                    onChange={(e) => {
+                      const nextCurr = e.target.value;
+                      setCurrencyCode(nextCurr);
+                      void loadInvoiceFx(nextCurr, invoiceDate);
+                    }}
+                  >
+                    {WORLD_CURRENCIES.map((cur) => (
+                      <option key={cur.code} value={cur.code}>
+                        {cur.code} — {cur.name}
+                      </option>
+                    ))}
                   </Select>
                 </div>
                 <div className="space-y-1">
                   <Label>FX Rate to INR</Label>
-                  <Input type="number" step="0.000001" value={exchangeRate} onChange={(e) => setExchangeRate(e.target.value)} />
+                  <div className="flex gap-1.5">
+                    <Input type="number" step="0.000001" value={exchangeRate} onChange={(e) => setExchangeRate(e.target.value)} />
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="outline"
+                      title="Fetch live FX rate to INR"
+                      disabled={fxLoading || currencyCode === "INR"}
+                      onClick={() => void loadInvoiceFx(currencyCode, invoiceDate, true)}
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${fxLoading ? "animate-spin" : ""}`} />
+                    </Button>
+                  </div>
                 </div>
               </div>
 
@@ -375,7 +429,7 @@ export function SalesClient({
                         if (p) {
                           next[idx]!.description = p.name;
                           next[idx]!.hsnSacCode = p.hsn_sac_code ?? "";
-                          next[idx]!.rateFc = p.sales_price;
+                          next[idx]!.rateFc = String(p.sales_price ?? "0");
                         }
                         setItems(next);
                       }}
@@ -558,16 +612,42 @@ export function SalesClient({
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1">
                     <Label>Currency</Label>
-                    <Select value={receiptForm.currencyCode} onChange={(e) => setReceiptForm({ ...receiptForm, currencyCode: e.target.value })}>
-                      <option value="INR">INR</option>
-                      <option value="USD">USD</option>
-                      <option value="EUR">EUR</option>
-                      <option value="AED">AED</option>
+                    <Select
+                      value={receiptForm.currencyCode}
+                      onChange={async (e) => {
+                        const nextCurr = e.target.value;
+                        setReceiptForm((prev) => ({ ...prev, currencyCode: nextCurr }));
+                        const q = await fetchFxRateToInr(nextCurr, receiptForm.receiptDate);
+                        if (q.rate) {
+                          setReceiptForm((prev) => ({ ...prev, currencyCode: nextCurr, exchangeRate: q.rate }));
+                        }
+                      }}
+                    >
+                      {WORLD_CURRENCIES.map((cur) => (
+                        <option key={cur.code} value={cur.code}>
+                          {cur.code} — {cur.name}
+                        </option>
+                      ))}
                     </Select>
                   </div>
                   <div className="space-y-1">
                     <Label>FX Rate</Label>
-                    <Input type="number" step="0.000001" value={receiptForm.exchangeRate} onChange={(e) => setReceiptForm({ ...receiptForm, exchangeRate: e.target.value })} />
+                    <div className="flex gap-1">
+                      <Input type="number" step="0.000001" value={receiptForm.exchangeRate} onChange={(e) => setReceiptForm({ ...receiptForm, exchangeRate: e.target.value })} />
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="outline"
+                        title="Auto FX Rate"
+                        disabled={receiptForm.currencyCode === "INR"}
+                        onClick={async () => {
+                          const q = await fetchFxRateToInr(receiptForm.currencyCode, receiptForm.receiptDate, true);
+                          if (q.rate) setReceiptForm((prev) => ({ ...prev, exchangeRate: q.rate }));
+                        }}
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
                 <div className="space-y-1">
