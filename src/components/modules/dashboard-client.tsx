@@ -15,18 +15,20 @@ import {
   TrendingUp,
 } from "lucide-react";
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
   Legend,
-  Line,
-  LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
 import type { DashboardSummary } from "@/lib/services/erp-data";
+import { formatCurrency } from "@/lib/utils/decimal";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
@@ -40,6 +42,70 @@ interface DashboardClientProps {
   fromDate: string;
   toDate: string;
   basis: "accrual" | "cash";
+}
+
+function formatAxisInr(val: number): string {
+  const abs = Math.abs(val);
+  const sign = val < 0 ? "-" : "";
+  if (abs >= 10_000_000) return `${sign}₹${(abs / 10_000_000).toFixed(1)}Cr`;
+  if (abs >= 100_000) return `${sign}₹${(abs / 100_000).toFixed(1)}L`;
+  if (abs >= 1_000) return `${sign}₹${(abs / 1_000).toFixed(0)}k`;
+  return `${sign}₹${abs.toFixed(0)}`;
+}
+
+function formatMonthShort(ym: string): string {
+  const [y, m] = ym.split("-");
+  const date = new Date(Number(y), Number(m) - 1, 1);
+  if (Number.isNaN(date.getTime())) return ym;
+  return date.toLocaleDateString("en-IN", { month: "short", year: "2-digit" });
+}
+
+function formatMonthLong(ym: string): string {
+  const [y, m] = ym.split("-");
+  const date = new Date(Number(y), Number(m) - 1, 1);
+  if (Number.isNaN(date.getTime())) return ym;
+  return date.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+}
+
+interface TooltipPayloadItem {
+  name?: string;
+  value?: number;
+  color?: string;
+}
+
+function FinancialChartTooltip({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
+  payload?: TooltipPayloadItem[];
+  label?: string;
+}) {
+  if (!active || !payload || payload.length === 0) return null;
+  return (
+    <div className="min-w-[190px] rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 text-xs shadow-lg">
+      <div className="mb-2 border-b border-[var(--border-default)] pb-1.5 font-semibold text-[var(--text-primary)]">
+        {label ? formatMonthLong(label) : ""}
+      </div>
+      <div className="space-y-1.5">
+        {payload.map((entry) => (
+          <div key={entry.name} className="flex items-center justify-between gap-4">
+            <span className="flex items-center gap-1.5 text-[var(--text-secondary)]">
+              <span
+                className="inline-block h-2.5 w-2.5 rounded-full"
+                style={{ backgroundColor: entry.color }}
+              />
+              {entry.name}
+            </span>
+            <span className="font-mono font-semibold tabular-nums text-[var(--text-primary)]">
+              {formatCurrency(entry.value ?? 0, "INR", 2)}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export function DashboardClient({
@@ -166,17 +232,59 @@ export function DashboardClient({
               <CardTitle>Sales vs Purchases & Expenses</CardTitle>
               <CardDescription>Monthly performance in INR derived from posted documents</CardDescription>
             </CardHeader>
-            <CardContent className="h-72">
+            <CardContent className="h-76 pt-2">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={summary.monthlySeries}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border-default)" />
-                  <XAxis dataKey="month" fontSize={12} />
-                  <YAxis fontSize={12} />
-                  <Tooltip />
-                  <Legend />
-                  <Bar dataKey="sales" name="Sales" fill="#173D32" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="purchases" name="Purchases" fill="#C6A66B" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="expenses" name="Expenses" fill="#52615C" radius={[4, 4, 0, 0]} />
+                <BarChart
+                  data={summary.monthlySeries}
+                  barGap={8}
+                  barCategoryGap="24%"
+                  margin={{ top: 8, right: 12, left: 4, bottom: 0 }}
+                >
+                  <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="var(--border-default)" />
+                  <XAxis
+                    dataKey="month"
+                    tickFormatter={formatMonthShort}
+                    tick={{ fill: "var(--text-secondary)", fontSize: 12 }}
+                    axisLine={{ stroke: "var(--border-default)" }}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    tickFormatter={formatAxisInr}
+                    tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={58}
+                  />
+                  <Tooltip
+                    cursor={{ fill: "var(--bg-subtle)", fillOpacity: 0.45 }}
+                    content={<FinancialChartTooltip />}
+                  />
+                  <Legend
+                    iconType="circle"
+                    iconSize={8}
+                    wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }}
+                  />
+                  <Bar
+                    dataKey="sales"
+                    name="Sales"
+                    fill="#173D32"
+                    maxBarSize={42}
+                    radius={[6, 6, 0, 0]}
+                  />
+                  <Bar
+                    dataKey="purchases"
+                    name="Purchases"
+                    fill="#C6A66B"
+                    maxBarSize={42}
+                    radius={[6, 6, 0, 0]}
+                  />
+                  <Bar
+                    dataKey="expenses"
+                    name="Expenses"
+                    fill="#64746F"
+                    maxBarSize={42}
+                    radius={[6, 6, 0, 0]}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
@@ -187,17 +295,68 @@ export function DashboardClient({
               <CardTitle>Profit & Loss Trend</CardTitle>
               <CardDescription>Net operating trend ({summary.basis} view)</CardDescription>
             </CardHeader>
-            <CardContent className="h-72">
+            <CardContent className="h-76 pt-2">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={summary.monthlySeries}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border-default)" />
-                  <XAxis dataKey="month" fontSize={12} />
-                  <YAxis fontSize={12} />
-                  <Tooltip />
-                  <Legend />
-                  <Line type="monotone" dataKey="sales" name="Revenue" stroke="#173D32" strokeWidth={2} />
-                  <Line type="monotone" dataKey="profit" name="Net Trend" stroke="#C6A66B" strokeWidth={2} />
-                </LineChart>
+                <AreaChart
+                  data={summary.monthlySeries}
+                  margin={{ top: 8, right: 12, left: 4, bottom: 0 }}
+                >
+                  <defs>
+                    <linearGradient id="ngSalesFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#173D32" stopOpacity={0.22} />
+                      <stop offset="95%" stopColor="#173D32" stopOpacity={0.0} />
+                    </linearGradient>
+                    <linearGradient id="ngProfitFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#C6A66B" stopOpacity={0.25} />
+                      <stop offset="95%" stopColor="#C6A66B" stopOpacity={0.0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="var(--border-default)" />
+                  <XAxis
+                    dataKey="month"
+                    tickFormatter={formatMonthShort}
+                    tick={{ fill: "var(--text-secondary)", fontSize: 12 }}
+                    axisLine={{ stroke: "var(--border-default)" }}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    tickFormatter={formatAxisInr}
+                    tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={58}
+                  />
+                  <ReferenceLine y={0} stroke="var(--border-strong)" strokeDasharray="3 3" />
+                  <Tooltip
+                    cursor={{ stroke: "var(--border-strong)", strokeDasharray: "4 4" }}
+                    content={<FinancialChartTooltip />}
+                  />
+                  <Legend
+                    iconType="circle"
+                    iconSize={8}
+                    wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="sales"
+                    name="Revenue"
+                    stroke="#173D32"
+                    strokeWidth={2.5}
+                    fill="url(#ngSalesFill)"
+                    dot={{ r: 4, fill: "#173D32", strokeWidth: 2, stroke: "#FFFFFF" }}
+                    activeDot={{ r: 6 }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="profit"
+                    name="Net Trend"
+                    stroke="#C6A66B"
+                    strokeWidth={2.5}
+                    fill="url(#ngProfitFill)"
+                    dot={{ r: 4, fill: "#C6A66B", strokeWidth: 2, stroke: "#FFFFFF" }}
+                    activeDot={{ r: 6 }}
+                  />
+                </AreaChart>
               </ResponsiveContainer>
             </CardContent>
           </Card>
