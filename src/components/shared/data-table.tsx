@@ -82,7 +82,7 @@ export function DataTable<T>({
   };
 
   return (
-    <div className="space-y-3">
+    <div className="min-w-0 max-w-full space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         {searchFilter ? (
           <div className="relative w-full sm:max-w-xs">
@@ -103,7 +103,7 @@ export function DataTable<T>({
         {toolbarExtra ? <div className="flex flex-wrap items-center gap-2">{toolbarExtra}</div> : null}
       </div>
 
-      <div className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)]">
+      <div className="min-w-0 max-w-full overflow-hidden rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)]">
         <Table>
           <TableHeader>
             <TableRow>

@@ -428,7 +428,7 @@ export function SettingsClient({
           </CardContent>
         </Card>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <Card>
             <CardHeader>
               <CardTitle>Infrastructure & Storage</CardTitle>

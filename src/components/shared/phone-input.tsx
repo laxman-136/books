@@ -75,7 +75,7 @@ export function PhoneInput({
   };
 
   return (
-    <div className="flex gap-2">
+    <div className="flex min-w-0 max-w-full gap-2">
       <SelectPrimitive.Root value={currentCountry.iso2} onValueChange={handleCountryChange}>
         <SelectPrimitive.Trigger
           aria-label="Country calling code"
@@ -120,6 +120,7 @@ export function PhoneInput({
         type="tel"
         inputMode="tel"
         maxLength={16}
+        className="min-w-0 flex-1"
         placeholder={placeholder}
         value={national}
         onChange={(e) => handleNumberChange(e.target.value)}

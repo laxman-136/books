@@ -75,7 +75,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
           ref={ref}
           aria-label={rest["aria-label"]}
           className={cn(
-            "flex h-9 w-full items-center justify-between gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1 text-left text-sm text-[var(--text-primary)] shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-gold)] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer [&>span]:truncate",
+            "flex h-9 w-full min-w-0 max-w-full items-center justify-between gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1 text-left text-sm text-[var(--text-primary)] shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-gold)] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer [&>span]:min-w-0 [&>span]:truncate",
             className
           )}
         >

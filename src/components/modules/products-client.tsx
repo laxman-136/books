@@ -327,9 +327,9 @@ export function ProductsClient({
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-3">
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <Label>{isService ? "Service Code *" : "SKU *"}</Label>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="min-w-0 space-y-1">
+                  <Label className="text-xs">{isService ? "Service Code *" : "SKU *"}</Label>
                   <Input
                     required
                     maxLength={64}
@@ -342,8 +342,8 @@ export function ProductsClient({
                     }
                   />
                 </div>
-                <div className="space-y-1">
-                  <Label>Type</Label>
+                <div className="min-w-0 space-y-1">
+                  <Label className="text-xs">Type</Label>
                   <Select
                     value={form.productType}
                     onChange={(e) => handleTypeChange(e.target.value)}
@@ -354,7 +354,7 @@ export function ProductsClient({
                 </div>
               </div>
               <div className="space-y-1">
-                <Label>{isService ? "Service Name *" : "Product Name *"}</Label>
+                <Label className="text-xs">{isService ? "Service Name *" : "Product Name *"}</Label>
                 <Input
                   required
                   maxLength={160}
@@ -367,9 +367,9 @@ export function ProductsClient({
                   }
                 />
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <Label>{isService ? "SAC Code (4–8 digits)" : "HSN Code (4–8 digits)"}</Label>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="min-w-0 space-y-1">
+                  <Label className="text-xs">{isService ? "SAC (4–8 digits)" : "HSN (4–8 digits)"}</Label>
                   <Input
                     maxLength={8}
                     inputMode="numeric"
@@ -380,8 +380,8 @@ export function ProductsClient({
                     placeholder={isService ? "996719" : "090831"}
                   />
                 </div>
-                <div className="space-y-1">
-                  <Label>Unit *</Label>
+                <div className="min-w-0 space-y-1">
+                  <Label className="text-xs">Unit *</Label>
                   <Select required value={form.unitId} onChange={(e) => setForm({ ...form, unitId: e.target.value })}>
                     {units.map((u) => (
                       <option key={u.id} value={u.id}>
@@ -392,7 +392,7 @@ export function ProductsClient({
                 </div>
               </div>
               <div className="space-y-1">
-                <Label>Default GST Rate</Label>
+                <Label className="text-xs">Default GST Rate</Label>
                 <Select value={form.defaultTaxRateId} onChange={(e) => setForm({ ...form, defaultTaxRateId: e.target.value })}>
                   {taxRates.map((t) => (
                     <option key={t.id} value={t.id}>
@@ -401,26 +401,26 @@ export function ProductsClient({
                   ))}
                 </Select>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <Label>{isService ? "Default Cost Rate" : "Default Purchase Price"}</Label>
-                  <Input type="number" min="0" step="0.01" value={form.purchasePrice} onChange={(e) => setForm({ ...form, purchasePrice: e.target.value })} />
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="min-w-0 space-y-1">
+                  <Label className="text-xs">{isService ? "Cost Rate" : "Purchase Price"}</Label>
+                  <Input type="number" min="0" step="0.01" inputMode="decimal" value={form.purchasePrice} onChange={(e) => setForm({ ...form, purchasePrice: e.target.value })} />
                 </div>
-                <div className="space-y-1">
-                  <Label>{isService ? "Default Billing Rate" : "Default Sales Price"}</Label>
-                  <Input type="number" min="0" step="0.01" value={form.salesPrice} onChange={(e) => setForm({ ...form, salesPrice: e.target.value })} />
+                <div className="min-w-0 space-y-1">
+                  <Label className="text-xs">{isService ? "Billing Rate" : "Sales Price"}</Label>
+                  <Input type="number" min="0" step="0.01" inputMode="decimal" value={form.salesPrice} onChange={(e) => setForm({ ...form, salesPrice: e.target.value })} />
                 </div>
               </div>
               {!isService ? (
                 <>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="space-y-1">
-                      <Label>Reorder Level</Label>
-                      <Input type="number" min="0" step="0.01" value={form.reorderLevel} onChange={(e) => setForm({ ...form, reorderLevel: e.target.value })} />
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="min-w-0 space-y-1">
+                      <Label className="text-xs">Reorder Level</Label>
+                      <Input type="number" min="0" step="0.01" inputMode="decimal" value={form.reorderLevel} onChange={(e) => setForm({ ...form, reorderLevel: e.target.value })} />
                     </div>
-                    <div className="space-y-1">
-                      <Label>Weight (kg/unit)</Label>
-                      <Input type="number" min="0" step="0.01" value={form.weightKg} onChange={(e) => setForm({ ...form, weightKg: e.target.value })} />
+                    <div className="min-w-0 space-y-1">
+                      <Label className="text-xs">Weight (kg/unit)</Label>
+                      <Input type="number" min="0" step="0.01" inputMode="decimal" value={form.weightKg} onChange={(e) => setForm({ ...form, weightKg: e.target.value })} />
                     </div>
                   </div>
                   <div className="flex items-center justify-between pt-1">
