@@ -98,7 +98,7 @@ export function BankingClient({
         </TabsList>
 
         <TabsContent value="accounts">
-          <div className="grid gap-5 lg:grid-cols-3 lg:gap-6">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-3 lg:gap-6">
             <Card className="lg:col-span-2">
               <CardHeader className="p-4 sm:p-5">
                 <CardTitle className="flex items-center gap-2 text-base sm:text-lg">

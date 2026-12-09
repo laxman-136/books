@@ -239,7 +239,7 @@ export function DashboardClient({
           }
         />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader>
               <CardTitle>Sales vs Purchases & Expenses</CardTitle>
@@ -377,7 +377,7 @@ export function DashboardClient({
       )}
 
       {/* Operational Panels */}
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -468,7 +468,7 @@ export function DashboardClient({
       </div>
 
       {/* Recent Journals & Payables */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Recent Posted Journal Entries</CardTitle>

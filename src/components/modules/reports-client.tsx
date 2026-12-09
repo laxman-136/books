@@ -241,7 +241,7 @@ export function ReportsClient({
               </Badge>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-6 lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -348,7 +348,7 @@ export function ReportsClient({
         </TabsContent>
 
         <TabsContent value="arap">
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader><CardTitle>Accounts Receivable (Open Invoices)</CardTitle></CardHeader>
             <CardContent>

@@ -89,7 +89,7 @@ export default async function SalesInvoiceDetailPage({
           </div>
         </div>
 
-        <div className="my-6 grid gap-4 sm:grid-cols-2 text-xs">
+        <div className="my-6 grid grid-cols-1 gap-4 text-xs sm:grid-cols-2">
           <div className="rounded border border-[#E2DDD0] bg-[#F8F6EF] p-3">
             <div className="font-semibold uppercase text-[#52615C]">Bill To</div>
             <div className="mt-1 text-sm font-semibold">{party?.name}</div>

@@ -132,7 +132,7 @@ export function SettingsClient({
         </div>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Company & Accounting Configuration</CardTitle>
@@ -220,7 +220,7 @@ export function SettingsClient({
             </div>
 
             <form onSubmit={handleSave} className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
                   <Label>Company Legal Name</Label>
                   <Input
@@ -407,7 +407,7 @@ export function SettingsClient({
                 </div>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2 border-t border-[var(--border-default)] pt-4">
+              <div className="grid grid-cols-1 gap-3 border-t border-[var(--border-default)] pt-4 sm:grid-cols-2">
                 <div className="space-y-1">
                   <Label>Default Reporting Basis</Label>
                   <Select value={form.accountingBasis} onChange={(e) => setForm({ ...form, accountingBasis: e.target.value as "accrual" | "cash" })}>

@@ -204,7 +204,7 @@ export function ErpShell({
   );
 
   return (
-    <div className="flex min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+    <div className="flex min-h-screen max-w-full overflow-x-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       {/* Desktop Sidebar */}
       <aside
         className={cn(
@@ -304,7 +304,7 @@ export function ErpShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1440px] flex-1 p-3 pb-20 sm:p-4 sm:pb-20 lg:p-6 lg:pb-6">
+        <main className="mx-auto w-full min-w-0 max-w-[1440px] flex-1 p-3 pb-20 sm:p-4 sm:pb-20 lg:p-6 lg:pb-6">
           {children}
         </main>
 
