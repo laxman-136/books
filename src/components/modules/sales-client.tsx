@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, Plus, Printer, ReceiptText, RefreshCw } from "lucide-react";
+import { Loader2, Plus, Printer, ReceiptText, RefreshCw, Trash2 } from "lucide-react";
 import { computeGstLine } from "@/lib/gst/engine";
 import { INDIAN_STATES } from "@/lib/constants/india";
 import { WORLD_CURRENCIES } from "@/lib/constants/currencies";
@@ -215,8 +215,8 @@ export function SalesClient({
       ) : null}
 
       <Tabs defaultValue="list">
-        <TabsList>
-          <TabsTrigger value="list">Sales Invoices & Credit Notes</TabsTrigger>
+        <TabsList className="w-full sm:w-auto">
+          <TabsTrigger value="list">Sales Invoices &amp; Credit Notes</TabsTrigger>
           <TabsTrigger value="create">Create Invoice</TabsTrigger>
           <TabsTrigger value="receipts">Customer Receipts</TabsTrigger>
         </TabsList>
@@ -322,14 +322,14 @@ export function SalesClient({
                 Live GST, multi-currency INR conversion, and COGS/Inventory posting preview
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-4">
+            <CardContent className="space-y-4 p-4 pt-0 sm:p-5 sm:pt-0">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
                 <div className="space-y-1">
-                  <Label>Invoice #</Label>
+                  <Label className="text-xs">Invoice #</Label>
                   <Input value={invoiceNumber} onChange={(e) => setInvoiceNumber(e.target.value)} />
                 </div>
                 <div className="space-y-1">
-                  <Label>Document Type</Label>
+                  <Label className="text-xs">Document Type</Label>
                   <Select value={documentType} onChange={(e) => setDocumentType(e.target.value as typeof documentType)}>
                     <option value="invoice">Tax Invoice</option>
                     <option value="export_invoice">Export Invoice</option>
@@ -338,18 +338,18 @@ export function SalesClient({
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <Label>Invoice Date</Label>
+                  <Label className="text-xs">Invoice Date</Label>
                   <Input type="date" value={invoiceDate} onChange={(e) => setInvoiceDate(e.target.value)} />
                 </div>
                 <div className="space-y-1">
-                  <Label>Due Date</Label>
+                  <Label className="text-xs">Due Date</Label>
                   <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
                 </div>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-4">
-                <div className="space-y-1">
-                  <Label>Customer</Label>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+                <div className="col-span-2 space-y-1 sm:col-span-1">
+                  <Label className="text-xs">Customer</Label>
                   <Select
                     value={partyId}
                     onChange={(e) => {
@@ -378,8 +378,8 @@ export function SalesClient({
                     ))}
                   </Select>
                 </div>
-                <div className="space-y-1">
-                  <Label>Place of Supply</Label>
+                <div className="col-span-2 space-y-1 sm:col-span-1">
+                  <Label className="text-xs">Place of Supply</Label>
                   <Select value={posState} onChange={(e) => setPosState(e.target.value)}>
                     {INDIAN_STATES.map((s) => (
                       <option key={s.code} value={s.code}>{s.code} — {s.name}</option>
@@ -387,7 +387,7 @@ export function SalesClient({
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <Label>Currency</Label>
+                  <Label className="text-xs">Currency</Label>
                   <Select
                     value={currencyCode}
                     onChange={(e) => {
@@ -404,13 +404,14 @@ export function SalesClient({
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <Label>FX Rate to INR</Label>
+                  <Label className="text-xs">FX Rate to INR</Label>
                   <div className="flex gap-1.5">
-                    <Input type="number" step="0.000001" value={exchangeRate} onChange={(e) => setExchangeRate(e.target.value)} />
+                    <Input type="number" step="0.000001" inputMode="decimal" className="min-w-0" value={exchangeRate} onChange={(e) => setExchangeRate(e.target.value)} />
                     <Button
                       type="button"
                       size="icon"
                       variant="outline"
+                      className="shrink-0"
                       title="Fetch live FX rate to INR"
                       disabled={fxLoading || currencyCode === "INR"}
                       onClick={() => void loadInvoiceFx(currencyCode, invoiceDate, true)}
@@ -435,7 +436,20 @@ export function SalesClient({
               </div>
 
               {items.map((item, idx) => (
-                <div key={idx} className="grid grid-cols-2 gap-2.5 rounded-md border border-[var(--border-default)] p-3 sm:grid-cols-12">
+                <div key={idx} className="space-y-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-subtle)]/25 p-3">
+                  <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                    <span>Line Item #{idx + 1}</span>
+                    {items.length > 1 ? (
+                      <button
+                        type="button"
+                        onClick={() => setItems(items.filter((_, i) => i !== idx))}
+                        className="inline-flex items-center gap-1 text-[var(--status-danger)] hover:underline cursor-pointer"
+                      >
+                        <Trash2 className="h-3 w-3" /> Remove
+                      </button>
+                    ) : null}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-12">
                   <div className="col-span-2 sm:col-span-3">
                     <Label className="text-[10px]">Product</Label>
                     <Select
@@ -522,6 +536,7 @@ export function SalesClient({
                       }}
                     />
                   </div>
+                  </div>
                 </div>
               ))}
 
@@ -590,34 +605,34 @@ export function SalesClient({
               <CardTitle>Record Customer Receipt & Invoice Allocation</CardTitle>
               <CardDescription>Supports INR & foreign currency receipts with automatic Realised FX Gain/Loss</CardDescription>
             </CardHeader>
-            <CardContent>
-              <form onSubmit={handleRecordReceipt} className="grid gap-3 sm:grid-cols-3">
+            <CardContent className="p-4 pt-0 sm:p-5 sm:pt-0">
+              <form onSubmit={handleRecordReceipt} className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
                 <div className="space-y-1">
-                  <Label>Receipt #</Label>
+                  <Label className="text-xs">Receipt #</Label>
                   <Input required value={receiptForm.receiptNumber} onChange={(e) => setReceiptForm({ ...receiptForm, receiptNumber: e.target.value })} />
                 </div>
                 <div className="space-y-1">
-                  <Label>Date</Label>
+                  <Label className="text-xs">Date</Label>
                   <Input type="date" required value={receiptForm.receiptDate} onChange={(e) => setReceiptForm({ ...receiptForm, receiptDate: e.target.value })} />
                 </div>
-                <div className="space-y-1">
-                  <Label>Customer</Label>
+                <div className="col-span-2 space-y-1 sm:col-span-1">
+                  <Label className="text-xs">Customer</Label>
                   <Select value={receiptForm.partyId} onChange={(e) => setReceiptForm({ ...receiptForm, partyId: e.target.value })}>
                     {customers.map((c) => (
                       <option key={c.id} value={c.id}>{c.name}</option>
                     ))}
                   </Select>
                 </div>
-                <div className="space-y-1">
-                  <Label>Deposit To (Cash/Bank)</Label>
+                <div className="col-span-2 space-y-1 sm:col-span-1">
+                  <Label className="text-xs">Deposit To (Cash/Bank)</Label>
                   <Select value={receiptForm.depositAccountId} onChange={(e) => setReceiptForm({ ...receiptForm, depositAccountId: e.target.value })}>
                     {bankAccounts.map((a) => (
                       <option key={a.id} value={a.id}>{a.code} — {a.name}</option>
                     ))}
                   </Select>
                 </div>
-                <div className="space-y-1">
-                  <Label>Allocate to Invoice (Optional)</Label>
+                <div className="col-span-2 space-y-1 sm:col-span-1">
+                  <Label className="text-xs">Allocate to Invoice (Optional)</Label>
                   <Select value={receiptForm.allocateInvoiceId} onChange={(e) => setReceiptForm({ ...receiptForm, allocateInvoiceId: e.target.value })}>
                     <option value="">Advance / Unallocated</option>
                     {invoices
@@ -629,9 +644,9 @@ export function SalesClient({
                       ))}
                   </Select>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="col-span-2 grid grid-cols-2 gap-2 sm:col-span-1">
                   <div className="space-y-1">
-                    <Label>Currency</Label>
+                    <Label className="text-xs">Currency</Label>
                     <Select
                       value={receiptForm.currencyCode}
                       onChange={async (e) => {
@@ -651,13 +666,14 @@ export function SalesClient({
                     </Select>
                   </div>
                   <div className="space-y-1">
-                    <Label>FX Rate</Label>
+                    <Label className="text-xs">FX Rate</Label>
                     <div className="flex gap-1">
-                      <Input type="number" step="0.000001" value={receiptForm.exchangeRate} onChange={(e) => setReceiptForm({ ...receiptForm, exchangeRate: e.target.value })} />
+                      <Input type="number" step="0.000001" inputMode="decimal" className="min-w-0" value={receiptForm.exchangeRate} onChange={(e) => setReceiptForm({ ...receiptForm, exchangeRate: e.target.value })} />
                       <Button
                         type="button"
                         size="icon"
                         variant="outline"
+                        className="shrink-0"
                         title="Auto FX Rate"
                         disabled={receiptForm.currencyCode === "INR" || receiptFxLoading}
                         onClick={async () => {
@@ -672,13 +688,20 @@ export function SalesClient({
                     </div>
                   </div>
                 </div>
-                <div className="space-y-1">
-                  <Label>Amount Received ({receiptForm.currencyCode})</Label>
-                  <Input type="number" step="0.01" required value={receiptForm.amountFc} onChange={(e) => setReceiptForm({ ...receiptForm, amountFc: e.target.value })} />
+                <div className="col-span-2 space-y-1 sm:col-span-1">
+                  <Label className="text-xs">Amount Received ({receiptForm.currencyCode})</Label>
+                  <Input type="number" step="0.01" inputMode="decimal" required value={receiptForm.amountFc} onChange={(e) => setReceiptForm({ ...receiptForm, amountFc: e.target.value })} />
                 </div>
-                <div className="flex items-end">
+                <div className="col-span-2 flex items-end pt-1 sm:col-span-1 sm:pt-0">
                   <Button type="submit" className="w-full" disabled={busy}>
-                    Post Receipt
+                    {busy ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Posting...
+                      </>
+                    ) : (
+                      "Post Receipt"
+                    )}
                   </Button>
                 </div>
               </form>

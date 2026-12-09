@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Globe2, RefreshCw } from "lucide-react";
+import { Globe2, Loader2, RefreshCw } from "lucide-react";
 import { INCOTERMS } from "@/lib/constants/india";
 import { WORLD_CURRENCIES } from "@/lib/constants/currencies";
 import { fetchFxRateToInr } from "@/lib/utils/fx-client";
@@ -145,11 +145,11 @@ export function ImportExportClient({
       ) : null}
 
       <Tabs defaultValue="imports">
-        <TabsList className="flex-wrap h-auto">
+        <TabsList className="w-full sm:w-auto">
           <TabsTrigger value="imports">Import Shipments</TabsTrigger>
           <TabsTrigger value="exports">Export Shipments</TabsTrigger>
           <TabsTrigger value="landed">Landed Cost Allocator</TabsTrigger>
-          <TabsTrigger value="fx">Multi-Currency & FX Rates</TabsTrigger>
+          <TabsTrigger value="fx">Multi-Currency &amp; FX Rates</TabsTrigger>
         </TabsList>
 
         <TabsContent value="imports" className="space-y-6">
@@ -193,14 +193,22 @@ export function ImportExportClient({
                     router.refresh();
                   }
                 }}
-                className="grid gap-3 sm:grid-cols-4"
+                className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3"
               >
                 <div className="space-y-1">
-                  <Label>Shipment #</Label>
+                  <Label className="text-xs">Shipment #</Label>
                   <Input required value={impForm.shipmentNumber} onChange={(e) => setImpForm({ ...impForm, shipmentNumber: e.target.value })} />
                 </div>
                 <div className="space-y-1">
-                  <Label>Supplier</Label>
+                  <Label className="text-xs">Incoterm</Label>
+                  <Select value={impForm.incoterm} onChange={(e) => setImpForm({ ...impForm, incoterm: e.target.value })}>
+                    {INCOTERMS.map((i) => (
+                      <option key={i.code} value={i.code}>{i.code} — {i.name}</option>
+                    ))}
+                  </Select>
+                </div>
+                <div className="col-span-2 space-y-1 sm:col-span-1">
+                  <Label className="text-xs">Supplier</Label>
                   <Select required value={impForm.supplierId} onChange={(e) => setImpForm({ ...impForm, supplierId: e.target.value })}>
                     <option value="">Select Supplier</option>
                     {suppliers.map((s) => (
@@ -208,29 +216,21 @@ export function ImportExportClient({
                     ))}
                   </Select>
                 </div>
-                <div className="space-y-1">
-                  <Label>Supplier Country</Label>
+                <div className="col-span-2 space-y-1 sm:col-span-1">
+                  <Label className="text-xs">Supplier Country</Label>
                   <Input required value={impForm.supplierCountry} onChange={(e) => setImpForm({ ...impForm, supplierCountry: e.target.value })} />
                 </div>
                 <div className="space-y-1">
-                  <Label>Incoterm</Label>
-                  <Select value={impForm.incoterm} onChange={(e) => setImpForm({ ...impForm, incoterm: e.target.value })}>
-                    {INCOTERMS.map((i) => (
-                      <option key={i.code} value={i.code}>{i.code} — {i.name}</option>
-                    ))}
-                  </Select>
-                </div>
-                <div className="space-y-1">
-                  <Label>Port of Loading</Label>
+                  <Label className="text-xs">Port of Loading</Label>
                   <Input value={impForm.portOfLoading} onChange={(e) => setImpForm({ ...impForm, portOfLoading: e.target.value })} />
                 </div>
                 <div className="space-y-1">
-                  <Label>Port of Destination</Label>
+                  <Label className="text-xs">Port of Destination</Label>
                   <Input value={impForm.portOfDestination} onChange={(e) => setImpForm({ ...impForm, portOfDestination: e.target.value })} />
                 </div>
-                <div className="space-y-1">
-                  <Label>Currency & Value</Label>
-                  <div className="flex gap-1">
+                <div className="col-span-2 space-y-1 sm:col-span-1">
+                  <Label className="text-xs">Currency &amp; Value</Label>
+                  <div className="flex gap-1.5">
                     <Select
                       value={impForm.currencyCode}
                       onChange={async (e) => {
@@ -239,23 +239,24 @@ export function ImportExportClient({
                         const q = await fetchFxRateToInr(nextCurr);
                         if (q.rate) setImpForm((prev) => ({ ...prev, currencyCode: nextCurr, exchangeRate: q.rate }));
                       }}
-                      className="w-28"
+                      className="w-24 shrink-0"
                     >
                       {WORLD_CURRENCIES.map((c) => (
                         <option key={c.code} value={c.code}>{c.code}</option>
                       ))}
                     </Select>
-                    <Input type="number" step="0.01" value={impForm.goodsValueFc} onChange={(e) => setImpForm({ ...impForm, goodsValueFc: e.target.value })} />
+                    <Input type="number" step="0.01" inputMode="decimal" className="min-w-0" value={impForm.goodsValueFc} onChange={(e) => setImpForm({ ...impForm, goodsValueFc: e.target.value })} />
                   </div>
                 </div>
-                <div className="space-y-1">
-                  <Label>FX Rate to INR</Label>
+                <div className="col-span-2 space-y-1 sm:col-span-1">
+                  <Label className="text-xs">FX Rate to INR</Label>
                   <div className="flex gap-1.5">
-                    <Input type="number" step="0.000001" value={impForm.exchangeRate} onChange={(e) => setImpForm({ ...impForm, exchangeRate: e.target.value })} />
+                    <Input type="number" step="0.000001" inputMode="decimal" className="min-w-0" value={impForm.exchangeRate} onChange={(e) => setImpForm({ ...impForm, exchangeRate: e.target.value })} />
                     <Button
                       type="button"
                       size="icon"
                       variant="outline"
+                      className="shrink-0"
                       title="Fetch live FX rate to INR"
                       disabled={impForm.currencyCode === "INR" || fxLoadingKey === "imp"}
                       onClick={async () => {
@@ -269,8 +270,8 @@ export function ImportExportClient({
                     </Button>
                   </div>
                 </div>
-                <div className="space-y-1">
-                  <Label>Link Import Bill (Optional)</Label>
+                <div className="col-span-2 space-y-1 sm:col-span-1">
+                  <Label className="text-xs">Link Import Bill (Optional)</Label>
                   <Select value={impForm.purchaseBillId} onChange={(e) => setImpForm({ ...impForm, purchaseBillId: e.target.value })}>
                     <option value="">None</option>
                     {importBills.map((b) => (
@@ -278,8 +279,17 @@ export function ImportExportClient({
                     ))}
                   </Select>
                 </div>
-                <div className="flex items-end">
-                  <Button type="submit" disabled={busy || !impForm.supplierId}>Register Import</Button>
+                <div className="col-span-2 flex items-end sm:col-span-1">
+                  <Button type="submit" className="w-full sm:w-auto" disabled={busy || !impForm.supplierId}>
+                    {busy ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      "Register Import"
+                    )}
+                  </Button>
                 </div>
               </form>
             </CardContent>
@@ -324,14 +334,22 @@ export function ImportExportClient({
                     router.refresh();
                   }
                 }}
-                className="grid gap-3 sm:grid-cols-4"
+                className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3"
               >
                 <div className="space-y-1">
-                  <Label>Shipment #</Label>
+                  <Label className="text-xs">Shipment #</Label>
                   <Input required value={expForm.shipmentNumber} onChange={(e) => setExpForm({ ...expForm, shipmentNumber: e.target.value })} />
                 </div>
                 <div className="space-y-1">
-                  <Label>International Customer</Label>
+                  <Label className="text-xs">Incoterm</Label>
+                  <Select value={expForm.incoterm} onChange={(e) => setExpForm({ ...expForm, incoterm: e.target.value })}>
+                    {INCOTERMS.map((i) => (
+                      <option key={i.code} value={i.code}>{i.code}</option>
+                    ))}
+                  </Select>
+                </div>
+                <div className="col-span-2 space-y-1 sm:col-span-1">
+                  <Label className="text-xs">International Customer</Label>
                   <Select required value={expForm.customerId} onChange={(e) => setExpForm({ ...expForm, customerId: e.target.value })}>
                     <option value="">Select Customer</option>
                     {customers.map((c) => (
@@ -339,28 +357,38 @@ export function ImportExportClient({
                     ))}
                   </Select>
                 </div>
-                <div className="space-y-1">
-                  <Label>Destination Country</Label>
+                <div className="col-span-2 space-y-1 sm:col-span-1">
+                  <Label className="text-xs">Destination Country</Label>
                   <Input required value={expForm.destinationCountry} onChange={(e) => setExpForm({ ...expForm, destinationCountry: e.target.value })} />
                 </div>
                 <div className="space-y-1">
-                  <Label>Incoterm</Label>
-                  <Select value={expForm.incoterm} onChange={(e) => setExpForm({ ...expForm, incoterm: e.target.value })}>
-                    {INCOTERMS.map((i) => (
-                      <option key={i.code} value={i.code}>{i.code}</option>
-                    ))}
-                  </Select>
+                  <Label className="text-xs">Export Value ({expForm.currencyCode})</Label>
+                  <Input type="number" step="0.01" inputMode="decimal" value={expForm.exportValueFc} onChange={(e) => setExpForm({ ...expForm, exportValueFc: e.target.value })} />
                 </div>
                 <div className="space-y-1">
-                  <Label>Export Value ({expForm.currencyCode})</Label>
-                  <Input type="number" step="0.01" value={expForm.exportValueFc} onChange={(e) => setExpForm({ ...expForm, exportValueFc: e.target.value })} />
+                  <Label className="text-xs">FX Rate to INR</Label>
+                  <div className="flex gap-1.5">
+                    <Input type="number" step="0.000001" inputMode="decimal" className="min-w-0" value={expForm.exchangeRate} onChange={(e) => setExpForm({ ...expForm, exchangeRate: e.target.value })} />
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="outline"
+                      className="shrink-0"
+                      title="Fetch live FX rate to INR"
+                      disabled={expForm.currencyCode === "INR" || fxLoadingKey === "exp"}
+                      onClick={async () => {
+                        setFxLoadingKey("exp");
+                        const q = await fetchFxRateToInr(expForm.currencyCode, undefined, true);
+                        setFxLoadingKey(null);
+                        if (q.rate) setExpForm((prev) => ({ ...prev, exchangeRate: q.rate }));
+                      }}
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${fxLoadingKey === "exp" ? "animate-spin" : ""}`} />
+                    </Button>
+                  </div>
                 </div>
-                <div className="space-y-1">
-                  <Label>FX Rate to INR</Label>
-                  <Input type="number" step="0.000001" value={expForm.exchangeRate} onChange={(e) => setExpForm({ ...expForm, exchangeRate: e.target.value })} />
-                </div>
-                <div className="space-y-1">
-                  <Label>Link Export Invoice</Label>
+                <div className="col-span-2 space-y-1 sm:col-span-1">
+                  <Label className="text-xs">Link Export Invoice</Label>
                   <Select value={expForm.salesInvoiceId} onChange={(e) => setExpForm({ ...expForm, salesInvoiceId: e.target.value })}>
                     <option value="">None</option>
                     {exportInvoices.map((i) => (
@@ -368,8 +396,17 @@ export function ImportExportClient({
                     ))}
                   </Select>
                 </div>
-                <div className="flex items-end">
-                  <Button type="submit" disabled={busy || !expForm.customerId}>Register Export</Button>
+                <div className="col-span-2 flex items-end sm:col-span-1">
+                  <Button type="submit" className="w-full sm:w-auto" disabled={busy || !expForm.customerId}>
+                    {busy ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      "Register Export"
+                    )}
+                  </Button>
                 </div>
               </form>
             </CardContent>
@@ -397,10 +434,10 @@ export function ImportExportClient({
                     router.refresh();
                   }
                 }}
-                className="grid gap-3 sm:grid-cols-3"
+                className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3"
               >
-                <div className="space-y-1">
-                  <Label>Import Shipment</Label>
+                <div className="col-span-2 space-y-1 sm:col-span-1">
+                  <Label className="text-xs">Import Shipment</Label>
                   <Select required value={costForm.importShipmentId} onChange={(e) => setCostForm({ ...costForm, importShipmentId: e.target.value })}>
                     <option value="">Select Shipment</option>
                     {imports.map((i) => (
@@ -408,19 +445,19 @@ export function ImportExportClient({
                     ))}
                   </Select>
                 </div>
-                <div className="space-y-1">
-                  <Label>Cost Component</Label>
+                <div className="col-span-2 space-y-1 sm:col-span-1">
+                  <Label className="text-xs">Cost Component</Label>
                   <Select value={costForm.costType} onChange={(e) => setCostForm({ ...costForm, costType: e.target.value })}>
                     <option value="international_freight">International Freight</option>
                     <option value="insurance">Marine Insurance</option>
                     <option value="customs_duty">Customs Duty</option>
                     <option value="clearance_charges">CHA Clearance Charges</option>
-                    <option value="port_charges">Port & Terminal Handling</option>
+                    <option value="port_charges">Port &amp; Terminal Handling</option>
                     <option value="local_transport">Local Inland Transport</option>
                   </Select>
                 </div>
-                <div className="space-y-1">
-                  <Label>Allocation Basis</Label>
+                <div className="col-span-2 space-y-1 sm:col-span-1">
+                  <Label className="text-xs">Allocation Basis</Label>
                   <Select value={costForm.allocationMethod} onChange={(e) => setCostForm({ ...costForm, allocationMethod: e.target.value as AllocationMethod })}>
                     <option value="value">By Goods Value</option>
                     <option value="quantity">By Quantity</option>
@@ -429,15 +466,24 @@ export function ImportExportClient({
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <Label>Amount ({costForm.currencyCode})</Label>
-                  <Input type="number" step="0.01" required value={costForm.amountFc} onChange={(e) => setCostForm({ ...costForm, amountFc: e.target.value })} />
+                  <Label className="text-xs">Amount ({costForm.currencyCode})</Label>
+                  <Input type="number" step="0.01" inputMode="decimal" required value={costForm.amountFc} onChange={(e) => setCostForm({ ...costForm, amountFc: e.target.value })} />
                 </div>
                 <div className="space-y-1">
-                  <Label>FX Rate to INR</Label>
-                  <Input type="number" step="0.000001" value={costForm.exchangeRate} onChange={(e) => setCostForm({ ...costForm, exchangeRate: e.target.value })} />
+                  <Label className="text-xs">FX Rate to INR</Label>
+                  <Input type="number" step="0.000001" inputMode="decimal" value={costForm.exchangeRate} onChange={(e) => setCostForm({ ...costForm, exchangeRate: e.target.value })} />
                 </div>
-                <div className="flex items-end">
-                  <Button type="submit" disabled={busy || !costForm.importShipmentId}>Allocate & Capitalize Cost</Button>
+                <div className="col-span-2 flex items-end sm:col-span-1">
+                  <Button type="submit" className="w-full sm:w-auto" disabled={busy || !costForm.importShipmentId}>
+                    {busy ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Allocating...
+                      </>
+                    ) : (
+                      "Allocate & Capitalize Cost"
+                    )}
+                  </Button>
                 </div>
               </form>
             </CardContent>

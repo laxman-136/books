@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
 import type { AccountRecord } from "@/lib/accounting/types";
 import { createAndPostExpenseAction } from "@/lib/services/operations-service";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -74,7 +75,7 @@ export function ExpensesClient({
     else {
       setFeedback({ type: "ok", text: `Expense ${form.expenseNumber} posted to General Ledger.` });
       setForm({ ...form, expenseNumber: `NG-EXP-${Date.now().toString().slice(-5)}`, amountFc: "", notes: "" });
-      router.refresh();
+      React.startTransition(() => router.refresh());
     }
   };
 
@@ -153,11 +154,11 @@ export function ExpensesClient({
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <Label>Base Amount (INR)</Label>
-                  <Input type="number" step="0.01" required value={form.amountFc} onChange={(e) => setForm({ ...form, amountFc: e.target.value })} />
+                  <Label className="text-xs">Base Amount (INR)</Label>
+                  <Input type="number" step="0.01" inputMode="decimal" required value={form.amountFc} onChange={(e) => setForm({ ...form, amountFc: e.target.value })} />
                 </div>
                 <div className="space-y-1">
-                  <Label>GST %</Label>
+                  <Label className="text-xs">GST %</Label>
                   <Select value={form.gstRatePercent} onChange={(e) => setForm({ ...form, gstRatePercent: e.target.value })}>
                     <option value="0">0%</option>
                     <option value="5">5%</option>
@@ -169,7 +170,7 @@ export function ExpensesClient({
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <Label>Status</Label>
+                  <Label className="text-xs">Status</Label>
                   <Select value={form.paymentStatus} onChange={(e) => setForm({ ...form, paymentStatus: e.target.value as "paid" | "unpaid" })}>
                     <option value="paid">Paid</option>
                     <option value="unpaid">Unpaid (AP)</option>
@@ -177,7 +178,7 @@ export function ExpensesClient({
                 </div>
                 {form.paymentStatus === "paid" ? (
                   <div className="space-y-1">
-                    <Label>Paid From</Label>
+                    <Label className="text-xs">Paid From</Label>
                     <Select value={form.paymentAccountId} onChange={(e) => setForm({ ...form, paymentAccountId: e.target.value })}>
                       {paymentAccounts.map((a) => (
                         <option key={a.id} value={a.id}>{a.code} — {a.name}</option>
@@ -187,7 +188,14 @@ export function ExpensesClient({
                 ) : null}
               </div>
               <Button type="submit" className="w-full" disabled={busy || expenseAccounts.length === 0}>
-                {busy ? "Posting..." : "Save & Post Expense"}
+                {busy ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Posting...
+                  </>
+                ) : (
+                  "Save & Post Expense"
+                )}
               </Button>
             </form>
           </CardContent>

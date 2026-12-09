@@ -266,12 +266,12 @@ export function AccountingClient({
       ) : null}
 
       <Tabs defaultValue="journals">
-        <TabsList className="flex-wrap h-auto">
+        <TabsList className="w-full sm:w-auto">
           <TabsTrigger value="journals">Journal Entries</TabsTrigger>
           <TabsTrigger value="compose">New Journal / Opening / Contra</TabsTrigger>
           <TabsTrigger value="ledger">General Ledger</TabsTrigger>
           <TabsTrigger value="coa">Chart of Accounts</TabsTrigger>
-          <TabsTrigger value="periods">Periods & Audit Trail</TabsTrigger>
+          <TabsTrigger value="periods">Periods &amp; Audit Trail</TabsTrigger>
         </TabsList>
 
         <TabsContent value="journals">
@@ -297,18 +297,18 @@ export function AccountingClient({
                 Every posted entry enforces Total Debit = Total Credit and respects period locks.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-4">
+            <CardContent className="space-y-4 p-4 pt-0 sm:p-5 sm:pt-0">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-4">
                 <div className="space-y-1">
-                  <Label>Entry Number</Label>
+                  <Label className="text-xs">Entry Number</Label>
                   <Input value={entryNumber} onChange={(e) => setEntryNumber(e.target.value)} />
                 </div>
                 <div className="space-y-1">
-                  <Label>Entry Date</Label>
+                  <Label className="text-xs">Entry Date</Label>
                   <Input type="date" value={entryDate} onChange={(e) => setEntryDate(e.target.value)} />
                 </div>
-                <div className="space-y-1">
-                  <Label>Entry Type</Label>
+                <div className="col-span-2 space-y-1 sm:col-span-1">
+                  <Label className="text-xs">Entry Type</Label>
                   <Select
                     value={entryType}
                     onChange={(e) =>
@@ -322,8 +322,8 @@ export function AccountingClient({
                     <option value="closing">Period Closing</option>
                   </Select>
                 </div>
-                <div className="space-y-1">
-                  <Label>Narration *</Label>
+                <div className="col-span-2 space-y-1 sm:col-span-1">
+                  <Label className="text-xs">Narration *</Label>
                   <Input
                     required
                     value={narration}
@@ -527,8 +527,8 @@ export function AccountingClient({
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-center justify-between rounded-md bg-[var(--bg-subtle)] px-4 py-2 text-sm">
-                <span>Closing Balance ({selectedAccount?.name})</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-[var(--bg-subtle)] px-3 py-2 text-xs sm:px-4 sm:text-sm">
+                <span className="truncate font-medium">Closing Balance ({selectedAccount?.name})</span>
                 <div>
                   <MoneyDisplay amount={ledgerView.closingBalance} />{" "}
                   <span className="text-xs uppercase text-[var(--text-secondary)]">

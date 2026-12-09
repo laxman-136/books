@@ -176,10 +176,22 @@ export function DocumentsClient({ documents }: { documents: DocumentRow[] }) {
               </div>
               <div className="space-y-1">
                 <Label>File (PDF, Image, CSV, XLSX · Max 15MB)</Label>
-                <Input type="file" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+                <Input
+                  type="file"
+                  required
+                  className="file:mr-3 file:rounded file:border-0 file:bg-[var(--bg-subtle)] file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-[var(--text-primary)]"
+                  onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                />
               </div>
               <Button type="submit" className="w-full" disabled={busy || !file}>
-                {busy ? "Uploading..." : "Upload to Private Vault"}
+                {busy ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Uploading...
+                  </>
+                ) : (
+                  "Upload to Private Vault"
+                )}
               </Button>
             </form>
           </CardContent>

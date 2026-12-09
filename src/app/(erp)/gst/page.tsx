@@ -100,44 +100,44 @@ export default async function GstPage() {
         Preparation Report Notice: GSTR-1 / GSTR-3B summaries are derived from posted NAGATERRA BOOKS tax transactions for reconciliation and return preparation; direct GSTN API filing is not active.
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Outward Taxable Supplies</CardDescription>
+          <CardHeader className="p-3.5 pb-1.5 sm:p-5 sm:pb-2">
+            <CardDescription className="text-[11px] sm:text-xs">Outward Taxable Supplies</CardDescription>
           </CardHeader>
-          <CardContent>
-            <MoneyDisplay amount={gstr3b.outwardTaxableSupplies} className="text-lg" />
+          <CardContent className="p-3.5 pt-0 sm:p-5 sm:pt-0">
+            <MoneyDisplay amount={gstr3b.outwardTaxableSupplies} className="text-sm font-semibold sm:text-lg" />
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Zero-Rated Exports (LUT)</CardDescription>
+          <CardHeader className="p-3.5 pb-1.5 sm:p-5 sm:pb-2">
+            <CardDescription className="text-[11px] sm:text-xs">Zero-Rated Exports (LUT)</CardDescription>
           </CardHeader>
-          <CardContent>
-            <MoneyDisplay amount={gstr3b.outwardZeroRatedExports} className="text-lg" />
+          <CardContent className="p-3.5 pt-0 sm:p-5 sm:pt-0">
+            <MoneyDisplay amount={gstr3b.outwardZeroRatedExports} className="text-sm font-semibold sm:text-lg" />
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Eligible Input Tax Credit</CardDescription>
+          <CardHeader className="p-3.5 pb-1.5 sm:p-5 sm:pb-2">
+            <CardDescription className="text-[11px] sm:text-xs">Eligible Input Tax Credit</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-3.5 pt-0 sm:p-5 sm:pt-0">
             <MoneyDisplay
               amount={
                 Number(gstr3b.eligibleItcCgst) +
                 Number(gstr3b.eligibleItcSgst) +
                 Number(gstr3b.eligibleItcIgst)
               }
-              className="text-lg"
+              className="text-sm font-semibold sm:text-lg"
             />
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Net Cash GST Payable</CardDescription>
+          <CardHeader className="p-3.5 pb-1.5 sm:p-5 sm:pb-2">
+            <CardDescription className="text-[11px] sm:text-xs">Net Cash GST Payable</CardDescription>
           </CardHeader>
-          <CardContent>
-            <MoneyDisplay amount={gstr3b.totalNetGstPayable} className="text-lg font-bold" />
+          <CardContent className="p-3.5 pt-0 sm:p-5 sm:pt-0">
+            <MoneyDisplay amount={gstr3b.totalNetGstPayable} className="text-sm font-bold sm:text-lg" />
           </CardContent>
         </Card>
       </div>

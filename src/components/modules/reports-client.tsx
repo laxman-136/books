@@ -112,7 +112,7 @@ export function ReportsClient({
       </Card>
 
       <Tabs defaultValue="tb">
-        <TabsList className="flex-wrap h-auto no-print">
+        <TabsList className="w-full sm:w-auto no-print">
           <TabsTrigger value="tb">Trial Balance</TabsTrigger>
           <TabsTrigger value="pl">Profit & Loss</TabsTrigger>
           <TabsTrigger value="bs">Balance Sheet</TabsTrigger>
@@ -231,16 +231,17 @@ export function ReportsClient({
 
         <TabsContent value="bs">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
+            <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <CardTitle>Balance Sheet (As of {balanceSheet.asOfDate})</CardTitle>
                 <CardDescription>Assets = Liabilities + Equity (including Current Year Profit)</CardDescription>
               </div>
-              <Badge variant={balanceSheet.isBalanced ? "success" : "danger"}>
+              <Badge variant={balanceSheet.isBalanced ? "success" : "danger"} className="w-fit">
                 {balanceSheet.isBalanced ? "Equation Balanced" : "Check Equation"}
               </Badge>
             </CardHeader>
-            <CardContent className="grid gap-6 lg:grid-cols-2">
+            <CardContent>
+              <div className="grid gap-6 lg:grid-cols-2">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -296,6 +297,7 @@ export function ReportsClient({
                   </TableRow>
                 </TableFooter>
               </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -345,7 +347,8 @@ export function ReportsClient({
           </Card>
         </TabsContent>
 
-        <TabsContent value="arap" className="grid gap-6 lg:grid-cols-2">
+        <TabsContent value="arap">
+          <div className="grid gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader><CardTitle>Accounts Receivable (Open Invoices)</CardTitle></CardHeader>
             <CardContent>
@@ -405,6 +408,7 @@ export function ReportsClient({
               </Table>
             </CardContent>
           </Card>
+          </div>
         </TabsContent>
 
         <TabsContent value="trade">

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { Loader2, PackagePlus } from "lucide-react";
 import { postStockAdjustmentAction } from "@/lib/services/operations-service";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -73,7 +74,7 @@ export function InventoryClient({
     if (res.error) setFeedback({ type: "err", text: res.error });
     else {
       setFeedback({ type: "ok", text: "Stock movement & matching GL entry posted." });
-      router.refresh();
+      React.startTransition(() => router.refresh());
     }
   };
 
@@ -92,10 +93,10 @@ export function InventoryClient({
       ) : null}
 
       <Tabs defaultValue="valuation">
-        <TabsList>
+        <TabsList className="w-full sm:w-auto">
           <TabsTrigger value="valuation">Stock Valuation (WAC)</TabsTrigger>
           <TabsTrigger value="movements">Stock Ledger History</TabsTrigger>
-          <TabsTrigger value="adjust">Opening Stock & Adjustments</TabsTrigger>
+          <TabsTrigger value="adjust">Opening Stock &amp; Adjustments</TabsTrigger>
         </TabsList>
 
         <TabsContent value="valuation">
@@ -144,36 +145,39 @@ export function InventoryClient({
 
         <TabsContent value="adjust">
           <Card>
-            <CardHeader>
-              <CardTitle>Opening Stock & Inventory Adjustment</CardTitle>
+            <CardHeader className="p-4 sm:p-5">
+              <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                <PackagePlus className="h-4 w-4 shrink-0 text-[var(--brand-gold)]" />
+                Opening Stock &amp; Inventory Adjustment
+              </CardTitle>
               <CardDescription>
                 Every movement posts atomically to both stock_movements and the Inventory GL account
               </CardDescription>
             </CardHeader>
-            <CardContent>
-              <form onSubmit={handleAdjust} className="grid gap-3 sm:grid-cols-3">
+            <CardContent className="p-4 pt-0 sm:p-5 sm:pt-0">
+              <form onSubmit={handleAdjust} className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
                 <div className="space-y-1">
-                  <Label>Date</Label>
+                  <Label className="text-xs">Date</Label>
                   <Input type="date" required value={form.movementDate} onChange={(e) => setForm({ ...form, movementDate: e.target.value })} />
                 </div>
                 <div className="space-y-1">
-                  <Label>Movement Kind</Label>
+                  <Label className="text-xs">Movement Kind</Label>
                   <Select value={form.adjustmentKind} onChange={(e) => setForm({ ...form, adjustmentKind: e.target.value as typeof form.adjustmentKind })}>
                     <option value="opening">Opening Stock</option>
                     <option value="adjustment_in">Stock Gain / Adjustment In</option>
                     <option value="adjustment_out">Shrinkage / Adjustment Out</option>
                   </Select>
                 </div>
-                <div className="space-y-1">
-                  <Label>Warehouse</Label>
+                <div className="col-span-2 space-y-1 sm:col-span-1">
+                  <Label className="text-xs">Warehouse</Label>
                   <Select value={form.warehouseId} onChange={(e) => setForm({ ...form, warehouseId: e.target.value })}>
                     {warehouses.map((w) => (
                       <option key={w.id} value={w.id}>{w.code} — {w.name}</option>
                     ))}
                   </Select>
                 </div>
-                <div className="space-y-1">
-                  <Label>Product</Label>
+                <div className="col-span-2 space-y-1 sm:col-span-1">
+                  <Label className="text-xs">Product</Label>
                   <Select
                     value={form.productId}
                     onChange={(e) => {
@@ -187,28 +191,35 @@ export function InventoryClient({
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <Label>Quantity</Label>
-                  <Input type="number" step="0.01" required value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} />
+                  <Label className="text-xs">Quantity</Label>
+                  <Input type="number" step="0.01" inputMode="decimal" required value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} />
                 </div>
                 <div className="space-y-1">
-                  <Label>Unit Cost (INR)</Label>
-                  <Input type="number" step="0.01" required value={form.unitCost} onChange={(e) => setForm({ ...form, unitCost: e.target.value })} />
+                  <Label className="text-xs">Unit Cost (INR)</Label>
+                  <Input type="number" step="0.01" inputMode="decimal" required value={form.unitCost} onChange={(e) => setForm({ ...form, unitCost: e.target.value })} />
                 </div>
                 <div className="space-y-1">
-                  <Label>Batch # (Optional)</Label>
+                  <Label className="text-xs">Batch # (Optional)</Label>
                   <Input value={form.batchNumber} onChange={(e) => setForm({ ...form, batchNumber: e.target.value })} />
                 </div>
                 <div className="space-y-1">
-                  <Label>Expiry Date (Optional)</Label>
+                  <Label className="text-xs">Expiry Date (Optional)</Label>
                   <Input type="date" value={form.expiryDate} onChange={(e) => setForm({ ...form, expiryDate: e.target.value })} />
                 </div>
-                <div className="space-y-1">
-                  <Label>Notes</Label>
+                <div className="col-span-2 space-y-1 sm:col-span-1">
+                  <Label className="text-xs">Notes</Label>
                   <Input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Reason / physical count ref" />
                 </div>
-                <div className="sm:col-span-3">
-                  <Button type="submit" disabled={busy || !form.productId || !form.warehouseId}>
-                    {busy ? "Posting..." : "Post Stock Movement"}
+                <div className="col-span-2 pt-1 sm:col-span-3">
+                  <Button type="submit" className="w-full sm:w-auto" disabled={busy || !form.productId || !form.warehouseId}>
+                    {busy ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Posting...
+                      </>
+                    ) : (
+                      "Post Stock Movement"
+                    )}
                   </Button>
                 </div>
               </form>

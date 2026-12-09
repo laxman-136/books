@@ -390,14 +390,14 @@ export function DashboardClient({
               <p className="text-xs text-[var(--text-muted)]">No overdue receivables.</p>
             ) : (
               summary.overdueInvoices.map((inv) => (
-                <div key={inv.id} className="flex items-center justify-between border-b border-[var(--border-default)] pb-2">
-                  <div>
-                    <div className="font-medium">{inv.invoiceNumber}</div>
-                    <div className="text-xs text-[var(--text-secondary)]">
+                <div key={inv.id} className="flex items-center justify-between gap-3 border-b border-[var(--border-default)] pb-2">
+                  <div className="min-w-0">
+                    <div className="truncate font-medium">{inv.invoiceNumber}</div>
+                    <div className="truncate text-xs text-[var(--text-secondary)]">
                       {inv.partyName} · Due {inv.dueDate}
                     </div>
                   </div>
-                  <MoneyDisplay amount={inv.balanceDue} className="text-xs text-[var(--status-danger)]" />
+                  <MoneyDisplay amount={inv.balanceDue} className="shrink-0 text-xs text-[var(--status-danger)]" />
                 </div>
               ))
             )}
@@ -416,12 +416,12 @@ export function DashboardClient({
               <p className="text-xs text-[var(--text-muted)]">All tracked SKUs above reorder levels.</p>
             ) : (
               summary.lowStockProducts.map((p) => (
-                <div key={p.productId} className="flex items-center justify-between border-b border-[var(--border-default)] pb-2">
-                  <div>
-                    <div className="font-medium">{p.name}</div>
-                    <div className="text-xs text-[var(--text-secondary)]">SKU: {p.sku}</div>
+                <div key={p.productId} className="flex items-center justify-between gap-3 border-b border-[var(--border-default)] pb-2">
+                  <div className="min-w-0">
+                    <div className="truncate font-medium">{p.name}</div>
+                    <div className="truncate text-xs text-[var(--text-secondary)]">SKU: {p.sku}</div>
                   </div>
-                  <div className="text-right text-xs">
+                  <div className="shrink-0 text-right text-xs">
                     <div className="font-semibold text-[var(--status-danger)]">{p.quantityOnHand}</div>
                     <div className="text-[var(--text-muted)]">Min: {p.reorderLevel}</div>
                   </div>
@@ -478,10 +478,10 @@ export function DashboardClient({
               <p className="text-xs text-[var(--text-muted)]">No posted entries yet.</p>
             ) : (
               summary.recentJournals.map((j) => (
-                <div key={j.id} className="flex items-center justify-between border-b border-[var(--border-default)] pb-2 text-xs">
-                  <div>
-                    <div className="font-medium">{j.entryNumber} · {j.narration}</div>
-                    <div className="text-[var(--text-muted)]">{j.entryDate} · {j.entryType}</div>
+                <div key={j.id} className="flex items-center justify-between gap-3 border-b border-[var(--border-default)] pb-2 text-xs">
+                  <div className="min-w-0">
+                    <div className="truncate font-medium">{j.entryNumber} · {j.narration}</div>
+                    <div className="truncate text-[var(--text-muted)]">{j.entryDate} · {j.entryType}</div>
                   </div>
                   <StatusBadge status={j.status} />
                 </div>
