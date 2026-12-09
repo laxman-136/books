@@ -44,6 +44,7 @@ interface AuditLogRow {
 }
 
 interface AccountingClientProps {
+  initialTab?: "journals" | "compose" | "ledger" | "coa" | "periods";
   accounts: AccountRecord[];
   journals: JournalEntryInput[];
   financialYears: FinancialYearRow[];
@@ -51,12 +52,19 @@ interface AccountingClientProps {
 }
 
 export function AccountingClient({
+  initialTab = "journals",
   accounts,
   journals,
   financialYears,
   auditLogs,
 }: AccountingClientProps) {
   const router = useRouter();
+  const [activeTab, setActiveTab] = React.useState<
+    "journals" | "compose" | "ledger" | "coa" | "periods"
+  >(initialTab);
+  React.useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
   const [feedback, setFeedback] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [postingId, setPostingId] = React.useState<string | null>(null);
@@ -265,7 +273,7 @@ export function AccountingClient({
         </div>
       ) : null}
 
-      <Tabs defaultValue="journals">
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
         <TabsList className="w-full sm:w-auto">
           <TabsTrigger value="journals">Journal Entries</TabsTrigger>
           <TabsTrigger value="compose">New Journal / Opening / Contra</TabsTrigger>

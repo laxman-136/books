@@ -4,7 +4,14 @@ import { fetchOrganizationAccounts } from "@/lib/services/erp-data";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { SalesClient, type SalesInvoiceRow } from "@/components/modules/sales-client";
 
-export default async function SalesPage() {
+export default async function SalesPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ tab?: string }>;
+}) {
+  const sp = searchParams ? await searchParams : {};
+  const initialTab =
+    sp.tab === "create" || sp.tab === "receipts" ? sp.tab : "list";
   const ctx = await getErpContext();
   const supabase = await createServerSupabaseClient();
 
@@ -64,6 +71,7 @@ export default async function SalesPage() {
         breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Sales" }]}
       />
       <SalesClient
+        initialTab={initialTab}
         invoices={invoices}
         customers={customers}
         products={products}

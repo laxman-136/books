@@ -7,7 +7,16 @@ import {
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { AccountingClient } from "@/components/modules/accounting-client";
 
-export default async function AccountingPage() {
+export default async function AccountingPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ tab?: string }>;
+}) {
+  const sp = searchParams ? await searchParams : {};
+  const initialTab =
+    sp.tab === "compose" || sp.tab === "ledger" || sp.tab === "coa" || sp.tab === "periods"
+      ? sp.tab
+      : "journals";
   const ctx = await getErpContext();
   const supabase = await createServerSupabaseClient();
 
@@ -83,6 +92,7 @@ export default async function AccountingPage() {
         breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Accounting" }]}
       />
       <AccountingClient
+        initialTab={initialTab}
         accounts={accounts}
         journals={journals}
         financialYears={financialYears}

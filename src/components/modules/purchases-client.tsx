@@ -31,17 +31,23 @@ export interface PurchaseBillRow {
 }
 
 export function PurchasesClient({
+  initialTab = "list",
   bills,
   suppliers,
   products,
   warehouses,
 }: {
+  initialTab?: "list" | "create";
   bills: PurchaseBillRow[];
   suppliers: { id: string; name: string }[];
   products: { id: string; sku: string; name: string; hsn_sac_code: string | null; purchase_price: string }[];
   warehouses: { id: string; code: string; name: string }[];
 }) {
   const router = useRouter();
+  const [activeTab, setActiveTab] = React.useState<"list" | "create">(initialTab);
+  React.useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
   const [busy, setBusy] = React.useState(false);
   const [fxLoading, setFxLoading] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
@@ -117,7 +123,7 @@ export function PurchasesClient({
         </div>
       ) : null}
 
-      <Tabs defaultValue="list">
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
         <TabsList className="grid w-full grid-cols-2 sm:inline-flex sm:w-auto">
           <TabsTrigger value="list">Supplier Bills</TabsTrigger>
           <TabsTrigger value="create">Record Purchase Bill</TabsTrigger>

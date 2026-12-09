@@ -42,6 +42,7 @@ export interface SalesInvoiceRow {
 }
 
 export function SalesClient({
+  initialTab = "list",
   invoices,
   customers,
   products,
@@ -49,6 +50,7 @@ export function SalesClient({
   bankAccounts,
   companyStateCode,
 }: {
+  initialTab?: "list" | "create" | "receipts";
   invoices: SalesInvoiceRow[];
   customers: { id: string; name: string; state_code: string | null; currency_code: string }[];
   products: { id: string; sku: string; name: string; hsn_sac_code: string | null; sales_price: string }[];
@@ -57,6 +59,10 @@ export function SalesClient({
   companyStateCode: string;
 }) {
   const router = useRouter();
+  const [activeTab, setActiveTab] = React.useState<"list" | "create" | "receipts">(initialTab);
+  React.useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
   const [busy, setBusy] = React.useState(false);
   const [postingId, setPostingId] = React.useState<string | null>(null);
   const [receiptFxLoading, setReceiptFxLoading] = React.useState(false);
@@ -214,7 +220,7 @@ export function SalesClient({
         </div>
       ) : null}
 
-      <Tabs defaultValue="list">
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
         <TabsList className="w-full sm:w-auto">
           <TabsTrigger value="list">Sales Invoices &amp; Credit Notes</TabsTrigger>
           <TabsTrigger value="create">Create Invoice</TabsTrigger>

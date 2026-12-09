@@ -3,7 +3,13 @@ import { getErpContext } from "@/lib/services/auth-context";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { PurchasesClient, type PurchaseBillRow } from "@/components/modules/purchases-client";
 
-export default async function PurchasesPage() {
+export default async function PurchasesPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ tab?: string }>;
+}) {
+  const sp = searchParams ? await searchParams : {};
+  const initialTab = sp.tab === "create" ? "create" : "list";
   const ctx = await getErpContext();
   const supabase = await createServerSupabaseClient();
 
@@ -53,6 +59,7 @@ export default async function PurchasesPage() {
         breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Purchases" }]}
       />
       <PurchasesClient
+        initialTab={initialTab}
         bills={bills}
         suppliers={suppliers}
         products={products}
