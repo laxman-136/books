@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getErpContext } from "./auth-context";
 import {
@@ -36,7 +37,9 @@ export interface DashboardSummary {
   pendingExports: { id: string; shipmentNumber: string; status: string; incoterm: string; eta: string | null }[];
 }
 
-export async function fetchOrganizationAccounts(organizationId: string): Promise<AccountRecord[]> {
+export const fetchOrganizationAccounts = cache(async function fetchOrganizationAccounts(
+  organizationId: string
+): Promise<AccountRecord[]> {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return [];
   const { data } = await supabase
@@ -55,9 +58,9 @@ export async function fetchOrganizationAccounts(organizationId: string): Promise
     isBankOrCash: a.is_bank_or_cash,
     isActive: a.is_active,
   }));
-}
+});
 
-export async function fetchPostedJournalsWithLines(
+export const fetchPostedJournalsWithLines = cache(async function fetchPostedJournalsWithLines(
   organizationId: string
 ): Promise<JournalEntryInput[]> {
   const supabase = await createServerSupabaseClient();
@@ -92,7 +95,7 @@ export async function fetchPostedJournalsWithLines(
       creditBase: String(l.credit_base ?? "0"),
     })),
   }));
-}
+});
 
 export async function getDashboardSummary(options?: {
   fromDate?: string;

@@ -14,6 +14,7 @@ import {
   Globe2,
   Landmark,
   LayoutDashboard,
+  Loader2,
   LogOut,
   Menu,
   Moon,
@@ -78,16 +79,29 @@ export function ErpShell({
   const { theme, toggleTheme } = useTheme();
   const [collapsed, setCollapsed] = React.useState(false);
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [pendingHref, setPendingHref] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     setMobileOpen(false);
+    setPendingHref(null);
   }, [pathname]);
+
+  const isNavigating = pendingHref !== null && pendingHref !== pathname && !pathname.startsWith(`${pendingHref}/`);
+
+  const handleNavClick = (href: string) => {
+    if (href === pathname || pathname.startsWith(`${href}/`)) return;
+    setPendingHref(href);
+  };
 
   const navContent = (isMobile = false) => (
     <div className="flex h-full flex-col bg-[var(--bg-sidebar)] text-white">
       {/* Brand Mark */}
       <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
-        <Link href="/dashboard" className="flex items-center gap-2.5 overflow-hidden">
+        <Link
+          href="/dashboard"
+          onClick={() => handleNavClick("/dashboard")}
+          className="flex items-center gap-2.5 overflow-hidden"
+        >
           {companyLogoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -134,11 +148,14 @@ export function ErpShell({
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-2.5 py-3" aria-label="Primary">
         {ERP_NAV_ITEMS.map((item) => {
           const Icon = item.icon;
-          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const isCurrent = pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const isTarget = pendingHref === item.href && !isCurrent;
+          const active = pendingHref ? isTarget : isCurrent;
           return (
             <Link
               key={item.href}
               href={item.href}
+              onClick={() => handleNavClick(item.href)}
               title={collapsed && !isMobile ? item.label : undefined}
               className={cn(
                 "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
@@ -147,12 +164,16 @@ export function ErpShell({
                   : "text-white/75 hover:bg-[var(--bg-sidebar-hover)]/70 hover:text-white"
               )}
             >
-              <Icon
-                className={cn(
-                  "h-4 w-4 shrink-0",
-                  active ? "text-[var(--brand-gold)]" : "text-white/70"
-                )}
-              />
+              {isTarget ? (
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[var(--brand-gold)]" />
+              ) : (
+                <Icon
+                  className={cn(
+                    "h-4 w-4 shrink-0",
+                    active ? "text-[var(--brand-gold)]" : "text-white/70"
+                  )}
+                />
+              )}
               {(!collapsed || isMobile) && <span className="truncate">{item.label}</span>}
             </Link>
           );
@@ -208,7 +229,15 @@ export function ErpShell({
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--border-default)] bg-[var(--bg-surface)]/95 px-4 backdrop-blur-sm lg:px-6">
+        <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--border-default)] bg-[var(--bg-surface)]/95 px-4 backdrop-blur-sm lg:px-6 relative">
+          {isNavigating ? (
+            <div
+              className="pointer-events-none absolute inset-x-0 top-0 h-0.5 overflow-hidden bg-[var(--brand-gold)]/20"
+              aria-hidden="true"
+            >
+              <div className="h-full w-1/2 animate-pulse bg-[var(--brand-gold)]" />
+            </div>
+          ) : null}
           <div className="flex items-center gap-3">
             <Button
               variant="ghost"

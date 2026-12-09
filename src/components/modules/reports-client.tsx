@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Download } from "lucide-react";
+import { Download, Loader2 } from "lucide-react";
 import type {
   BalanceSheetReport,
   CashFlowReport,
@@ -53,12 +53,15 @@ export function ReportsClient({
   exportProfRows,
 }: ReportsClientProps) {
   const router = useRouter();
+  const [isPending, startTransition] = React.useTransition();
   const [from, setFrom] = React.useState(fromDate);
   const [to, setTo] = React.useState(toDate);
   const [selectedBasis, setSelectedBasis] = React.useState<"accrual" | "cash">(basis);
 
   const apply = () => {
-    router.push(`/reports?from=${from}&to=${to}&basis=${selectedBasis}`);
+    startTransition(() => {
+      router.push(`/reports?from=${from}&to=${to}&basis=${selectedBasis}`);
+    });
   };
 
   return (
@@ -81,7 +84,16 @@ export function ReportsClient({
                 <option value="cash">Cash</option>
               </Select>
             </div>
-            <Button onClick={apply}>Refresh Reports</Button>
+            <Button onClick={apply} disabled={isPending}>
+              {isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Refreshing...
+                </>
+              ) : (
+                "Refresh Reports"
+              )}
+            </Button>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" asChild>

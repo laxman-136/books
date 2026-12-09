@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Lock, Plus, RotateCcw, Send, Trash2 } from "lucide-react";
+import { Loader2, Lock, Plus, RotateCcw, Send, Trash2 } from "lucide-react";
 import type { AccountRecord, JournalEntryInput } from "@/lib/accounting/types";
 import { computeGeneralLedger } from "@/lib/accounting/engine";
 import { D, equalsMoney, roundMoney } from "@/lib/utils/decimal";
@@ -59,6 +59,8 @@ export function AccountingClient({
   const router = useRouter();
   const [feedback, setFeedback] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const [postingId, setPostingId] = React.useState<string | null>(null);
+  const [lockingFyId, setLockingFyId] = React.useState<string | null>(null);
 
   // Journal Composer State
   const [entryNumber, setEntryNumber] = React.useState(`NG-JE-${Date.now().toString().slice(-5)}`);
@@ -212,13 +214,26 @@ export function AccountingClient({
             <Button
               size="sm"
               variant="outline"
+              disabled={postingId === r.id}
               onClick={async () => {
+                setPostingId(r.id!);
+                setFeedback(null);
                 const res = await postDraftJournalAction(r.id!);
+                setPostingId(null);
                 if (res.error) setFeedback({ type: "err", text: res.error });
-                else router.refresh();
+                else {
+                  setFeedback({ type: "ok", text: `Journal ${r.entryNumber} posted.` });
+                  React.startTransition(() => router.refresh());
+                }
               }}
             >
-              Post
+              {postingId === r.id ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Posting...
+                </>
+              ) : (
+                "Post"
+              )}
             </Button>
           ) : null}
           {r.status === "posted" && r.id ? (
@@ -633,17 +648,28 @@ export function AccountingClient({
                       <Button
                         size="sm"
                         variant="outline"
-                        disabled={!lockUntil}
+                        disabled={!lockUntil || lockingFyId === fy.id}
                         onClick={async () => {
+                          setLockingFyId(fy.id);
+                          setFeedback(null);
                           const res = await lockPeriodAction(fy.id, lockUntil);
+                          setLockingFyId(null);
                           if (res.error) setFeedback({ type: "err", text: res.error });
                           else {
                             setFeedback({ type: "ok", text: `Locked period through ${lockUntil}.` });
-                            router.refresh();
+                            React.startTransition(() => router.refresh());
                           }
                         }}
                       >
-                        <Lock className="h-3.5 w-3.5" /> Lock Until
+                        {lockingFyId === fy.id ? (
+                          <>
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Locking...
+                          </>
+                        ) : (
+                          <>
+                            <Lock className="h-3.5 w-3.5" /> Lock Until
+                          </>
+                        )}
                       </Button>
                     </div>
                   </div>

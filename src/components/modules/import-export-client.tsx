@@ -81,6 +81,7 @@ export function ImportExportClient({
 }) {
   const router = useRouter();
   const [busy, setBusy] = React.useState(false);
+  const [fxLoadingKey, setFxLoadingKey] = React.useState<string | null>(null);
   const [feedback, setFeedback] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   const [impForm, setImpForm] = React.useState({
@@ -256,13 +257,15 @@ export function ImportExportClient({
                       size="icon"
                       variant="outline"
                       title="Fetch live FX rate to INR"
-                      disabled={impForm.currencyCode === "INR"}
+                      disabled={impForm.currencyCode === "INR" || fxLoadingKey === "imp"}
                       onClick={async () => {
+                        setFxLoadingKey("imp");
                         const q = await fetchFxRateToInr(impForm.currencyCode, undefined, true);
+                        setFxLoadingKey(null);
                         if (q.rate) setImpForm((prev) => ({ ...prev, exchangeRate: q.rate }));
                       }}
                     >
-                      <RefreshCw className="h-3.5 w-3.5" />
+                      <RefreshCw className={`h-3.5 w-3.5 ${fxLoadingKey === "imp" ? "animate-spin" : ""}`} />
                     </Button>
                   </div>
                 </div>
@@ -512,12 +515,15 @@ export function ImportExportClient({
                         size="icon"
                         variant="outline"
                         title="Fetch live FX rate"
+                        disabled={fxForm.fromCurrency === "INR" || fxLoadingKey === "fx"}
                         onClick={async () => {
+                          setFxLoadingKey("fx");
                           const q = await fetchFxRateToInr(fxForm.fromCurrency, fxForm.effectiveDate, true);
+                          setFxLoadingKey(null);
                           if (q.rate) setFxForm((prev) => ({ ...prev, rate: q.rate }));
                         }}
                       >
-                        <RefreshCw className="h-3.5 w-3.5" />
+                        <RefreshCw className={`h-3.5 w-3.5 ${fxLoadingKey === "fx" ? "animate-spin" : ""}`} />
                       </Button>
                     </div>
                   </div>

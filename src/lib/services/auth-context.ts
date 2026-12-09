@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
@@ -20,17 +21,43 @@ export interface ErpContext {
   baseCurrency: string;
 }
 
+const SIGNED_LOGO_CACHE_TTL_MS = 15 * 60 * 1000;
+const signedLogoCache = new Map<string, { url: string; expiresAt: number }>();
+
+export function invalidateSignedLogoCache(objectKey?: string | null) {
+  if (!objectKey) {
+    signedLogoCache.clear();
+    return;
+  }
+  signedLogoCache.delete(objectKey);
+}
+
 export async function getSignedLogoUrl(objectKey: string | null | undefined): Promise<string | null> {
   if (!objectKey) return null;
+  const cached = signedLogoCache.get(objectKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.url;
+  }
   try {
     const storage = getStorageProvider();
-    return await storage.getSignedUrl(objectKey, 3600);
+    const url = await storage.getSignedUrl(objectKey, 3600);
+    if (url) {
+      signedLogoCache.set(objectKey, {
+        url,
+        expiresAt: Date.now() + SIGNED_LOGO_CACHE_TTL_MS,
+      });
+    }
+    return url;
   } catch {
     return null;
   }
 }
 
-export async function getErpContext(options?: { requireAuth?: boolean }): Promise<ErpContext> {
+interface CoreErpContext extends Omit<ErpContext, "companyLogoUrl"> {
+  logoObjectKey: string | null;
+}
+
+const getCoreErpContext = cache(async (): Promise<CoreErpContext> => {
   const { isConfigured } = getSupabasePublicEnv();
   if (!isConfigured) {
     return {
@@ -39,7 +66,7 @@ export async function getErpContext(options?: { requireAuth?: boolean }): Promis
       userEmail: null,
       organizationId: null,
       organizationName: "NAGATERRA",
-      companyLogoUrl: null,
+      logoObjectKey: null,
       roleCode: "owner",
       financialYearId: null,
       financialYearCode: "FY2026-27",
@@ -57,7 +84,7 @@ export async function getErpContext(options?: { requireAuth?: boolean }): Promis
       userEmail: null,
       organizationId: null,
       organizationName: "NAGATERRA",
-      companyLogoUrl: null,
+      logoObjectKey: null,
       roleCode: "owner",
       financialYearId: null,
       financialYearCode: "FY2026-27",
@@ -72,16 +99,13 @@ export async function getErpContext(options?: { requireAuth?: boolean }): Promis
   } = await supabase.auth.getUser();
 
   if (!user) {
-    if (options?.requireAuth) {
-      redirect("/login");
-    }
     return {
       isConfigured: true,
       userId: null,
       userEmail: null,
       organizationId: null,
       organizationName: "NAGATERRA",
-      companyLogoUrl: null,
+      logoObjectKey: null,
       roleCode: "viewer",
       financialYearId: null,
       financialYearCode: "FY2026-27",
@@ -131,7 +155,7 @@ export async function getErpContext(options?: { requireAuth?: boolean }): Promis
   let fyCode = "FY2026-27";
   let fyLabel = "FY 2026-27";
   let accountingBasis: "accrual" | "cash" = "accrual";
-  let companyLogoUrl: string | null = null;
+  let logoObjectKey: string | null = null;
 
   if (orgId) {
     const [{ data: fy }, { data: appSettings }, { data: compSettings }] = await Promise.all([
@@ -162,7 +186,7 @@ export async function getErpContext(options?: { requireAuth?: boolean }): Promis
     if (appSettings?.accounting_basis === "cash") {
       accountingBasis = "cash";
     }
-    companyLogoUrl = await getSignedLogoUrl(compSettings?.logo_object_key);
+    logoObjectKey = compSettings?.logo_object_key ?? null;
   }
 
   return {
@@ -171,12 +195,41 @@ export async function getErpContext(options?: { requireAuth?: boolean }): Promis
     userEmail: user.email ?? null,
     organizationId: orgId,
     organizationName: orgRel?.name ?? "NAGATERRA",
-    companyLogoUrl,
+    logoObjectKey,
     roleCode: roleRel?.code ?? "owner",
     financialYearId: fyId,
     financialYearCode: fyCode,
     financialYearLabel: fyLabel,
     accountingBasis,
     baseCurrency: orgRel?.base_currency ?? "INR",
+  };
+});
+
+export async function getErpContext(options?: {
+  requireAuth?: boolean;
+  includeLogo?: boolean;
+}): Promise<ErpContext> {
+  const core = await getCoreErpContext();
+  if (options?.requireAuth && core.isConfigured && !core.userId) {
+    redirect("/login");
+  }
+
+  const companyLogoUrl = options?.includeLogo
+    ? await getSignedLogoUrl(core.logoObjectKey)
+    : null;
+
+  return {
+    isConfigured: core.isConfigured,
+    userId: core.userId,
+    userEmail: core.userEmail,
+    organizationId: core.organizationId,
+    organizationName: core.organizationName,
+    companyLogoUrl,
+    roleCode: core.roleCode,
+    financialYearId: core.financialYearId,
+    financialYearCode: core.financialYearCode,
+    financialYearLabel: core.financialYearLabel,
+    accountingBasis: core.accountingBasis,
+    baseCurrency: core.baseCurrency,
   };
 }

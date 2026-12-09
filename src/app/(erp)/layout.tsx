@@ -3,7 +3,7 @@ import { getErpContext } from "@/lib/services/auth-context";
 import { signOutAction } from "@/app/(auth)/login/actions";
 
 export default async function ErpLayout({ children }: { children: React.ReactNode }) {
-  const ctx = await getErpContext({ requireAuth: false });
+  const ctx = await getErpContext({ requireAuth: false, includeLogo: true });
 
   return (
     <ErpShell

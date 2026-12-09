@@ -10,6 +10,7 @@ import {
   BookOpen,
   Globe2,
   Landmark,
+  Loader2,
   Package,
   Scale,
   TrendingUp,
@@ -115,6 +116,7 @@ export function DashboardClient({
   basis,
 }: DashboardClientProps) {
   const router = useRouter();
+  const [isPending, startTransition] = React.useTransition();
   const [from, setFrom] = React.useState(fromDate);
   const [to, setTo] = React.useState(toDate);
   const [selectedBasis, setSelectedBasis] = React.useState<"accrual" | "cash">(basis);
@@ -125,7 +127,9 @@ export function DashboardClient({
       to,
       basis: selectedBasis,
     });
-    router.push(`/dashboard?${params.toString()}`);
+    startTransition(() => {
+      router.push(`/dashboard?${params.toString()}`);
+    });
   };
 
   const kpiCards = [
@@ -167,7 +171,16 @@ export function DashboardClient({
             <label className="text-xs font-medium text-[var(--text-secondary)]">To Date</label>
             <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-40" />
           </div>
-          <Button onClick={applyFilter}>Apply Filters</Button>
+          <Button onClick={applyFilter} disabled={isPending}>
+            {isPending ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Updating...
+              </>
+            ) : (
+              "Apply Filters"
+            )}
+          </Button>
         </CardContent>
       </Card>
 

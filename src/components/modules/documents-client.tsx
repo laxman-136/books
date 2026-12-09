@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { ExternalLink, FileUp } from "lucide-react";
+import { ExternalLink, FileUp, Loader2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,6 +41,7 @@ const CATEGORIES = [
 export function DocumentsClient({ documents }: { documents: DocumentRow[] }) {
   const router = useRouter();
   const [busy, setBusy] = React.useState(false);
+  const [openingId, setOpeningId] = React.useState<string | null>(null);
   const [feedback, setFeedback] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [title, setTitle] = React.useState("");
   const [category, setCategory] = React.useState("shipping_bill");
@@ -72,12 +73,17 @@ export function DocumentsClient({ documents }: { documents: DocumentRow[] }) {
   };
 
   const openSignedUrl = async (id: string) => {
-    const res = await fetch(`/api/documents/${id}/signed-url`);
-    const data = await res.json();
-    if (res.ok && data.signedUrl) {
-      window.open(data.signedUrl, "_blank", "noopener,noreferrer");
-    } else {
-      setFeedback({ type: "err", text: data.error || "Unable to generate signed URL." });
+    setOpeningId(id);
+    try {
+      const res = await fetch(`/api/documents/${id}/signed-url`);
+      const data = await res.json();
+      if (res.ok && data.signedUrl) {
+        window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+      } else {
+        setFeedback({ type: "err", text: data.error || "Unable to generate signed URL." });
+      }
+    } finally {
+      setOpeningId(null);
     }
   };
 
@@ -124,8 +130,21 @@ export function DocumentsClient({ documents }: { documents: DocumentRow[] }) {
                   header: "Access",
                   align: "right",
                   render: (d) => (
-                    <Button size="sm" variant="outline" onClick={() => void openSignedUrl(d.id)}>
-                      <ExternalLink className="h-3.5 w-3.5" /> Signed View
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={openingId === d.id}
+                      onClick={() => void openSignedUrl(d.id)}
+                    >
+                      {openingId === d.id ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Opening...
+                        </>
+                      ) : (
+                        <>
+                          <ExternalLink className="h-3.5 w-3.5" /> Signed View
+                        </>
+                      )}
                     </Button>
                   ),
                 },

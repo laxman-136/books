@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getErpContext } from "@/lib/services/auth-context";
+import { getErpContext, invalidateSignedLogoCache } from "@/lib/services/auth-context";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getStorageProvider } from "@/lib/storage";
 
@@ -67,6 +67,7 @@ export async function POST(req: Request) {
 
     // Best-effort cleanup of replaced logo
     if (existing?.logo_object_key) {
+      invalidateSignedLogoCache(existing.logo_object_key);
       try {
         await storage.delete(existing.logo_object_key);
       } catch {
@@ -112,6 +113,7 @@ export async function DELETE() {
     }
 
     if (existing?.logo_object_key) {
+      invalidateSignedLogoCache(existing.logo_object_key);
       try {
         const storage = getStorageProvider();
         await storage.delete(existing.logo_object_key);

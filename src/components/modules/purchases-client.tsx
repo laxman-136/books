@@ -43,6 +43,7 @@ export function PurchasesClient({
 }) {
   const router = useRouter();
   const [busy, setBusy] = React.useState(false);
+  const [fxLoading, setFxLoading] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   const [form, setForm] = React.useState({
@@ -235,13 +236,15 @@ export function PurchasesClient({
                         size="icon"
                         variant="outline"
                         title="Fetch live FX rate to INR"
-                        disabled={form.currencyCode === "INR"}
+                        disabled={form.currencyCode === "INR" || fxLoading}
                         onClick={async () => {
+                          setFxLoading(true);
                           const q = await fetchFxRateToInr(form.currencyCode, form.billDate, true);
+                          setFxLoading(false);
                           if (q.rate) setForm((prev) => ({ ...prev, exchangeRate: q.rate }));
                         }}
                       >
-                        <RefreshCw className="h-3.5 w-3.5" />
+                        <RefreshCw className={`h-3.5 w-3.5 ${fxLoading ? "animate-spin" : ""}`} />
                       </Button>
                     </div>
                   </div>

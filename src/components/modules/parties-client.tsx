@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Archive, Pencil, RotateCcw, Trash2, Users } from "lucide-react";
+import { Archive, Loader2, Pencil, RotateCcw, Trash2, Users } from "lucide-react";
 import { INDIAN_STATES } from "@/lib/constants/india";
 import { COUNTRY_DIAL_CODES } from "@/lib/constants/countries";
 import { WORLD_CURRENCIES } from "@/lib/constants/currencies";
@@ -68,12 +68,44 @@ function suggestCurrencyForCountry(iso2: string): string {
 
 export function PartiesClient({ parties }: { parties: PartyRow[] }) {
   const router = useRouter();
+  const formCardRef = React.useRef<HTMLDivElement>(null);
   const [busy, setBusy] = React.useState(false);
+  const [archivingId, setArchivingId] = React.useState<string | null>(null);
   const [feedback, setFeedback] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [typeFilter, setTypeFilter] = React.useState("all");
   const [showArchived, setShowArchived] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = React.useState<PartyRow | null>(null);
+
+  const countryOptions = React.useMemo(
+    () =>
+      COUNTRY_DIAL_CODES.map((c) => (
+        <option key={c.iso2} value={c.name}>
+          {c.name}
+        </option>
+      )),
+    []
+  );
+
+  const currencyOptions = React.useMemo(
+    () =>
+      WORLD_CURRENCIES.map((c) => (
+        <option key={c.code} value={c.code}>
+          {c.code} — {c.name}
+        </option>
+      )),
+    []
+  );
+
+  const stateOptions = React.useMemo(
+    () =>
+      INDIAN_STATES.map((s) => (
+        <option key={s.code} value={s.code}>
+          {s.code} — {s.name}
+        </option>
+      )),
+    []
+  );
 
   const makeBlankForm = () => ({
     code: `CUST-${Date.now().toString().slice(-4)}`,
@@ -202,6 +234,7 @@ export function PartiesClient({ parties }: { parties: PartyRow[] }) {
       openingBalance: String(Number(p.opening_balance)),
       openingBalanceType: p.opening_balance_type,
     });
+    formCardRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   };
 
   return (
@@ -331,12 +364,12 @@ export function PartiesClient({ parties }: { parties: PartyRow[] }) {
                         size="icon"
                         variant="ghost"
                         title={p.is_active ? "Archive / Deactivate Party" : "Reactivate Party"}
-                        disabled={busy}
+                        disabled={busy || archivingId === p.id}
                         onClick={async () => {
-                          setBusy(true);
+                          setArchivingId(p.id);
                           setFeedback(null);
                           const res = await togglePartyActiveAction(p.id, !p.is_active);
-                          setBusy(false);
+                          setArchivingId(null);
                           if (res.error) setFeedback({ type: "err", text: res.error });
                           else {
                             setFeedback({
@@ -345,11 +378,13 @@ export function PartiesClient({ parties }: { parties: PartyRow[] }) {
                                 ? `Party "${p.name}" archived.`
                                 : `Party "${p.name}" reactivated.`,
                             });
-                            router.refresh();
+                            React.startTransition(() => router.refresh());
                           }
                         }}
                       >
-                        {p.is_active ? (
+                        {archivingId === p.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : p.is_active ? (
                           <Archive className="h-3.5 w-3.5" />
                         ) : (
                           <RotateCcw className="h-3.5 w-3.5" />
@@ -372,7 +407,10 @@ export function PartiesClient({ parties }: { parties: PartyRow[] }) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card
+          ref={formCardRef}
+          className={editingId ? "ring-2 ring-[var(--brand-gold)]/50" : undefined}
+        >
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <CardTitle>{editingId ? "Edit Party" : "Add Party"}</CardTitle>
             {editingId ? (
@@ -442,21 +480,13 @@ export function PartiesClient({ parties }: { parties: PartyRow[] }) {
                 <div className="space-y-1">
                   <Label>Country *</Label>
                   <Select value={form.country} onChange={(e) => handleCountryChange(e.target.value)}>
-                    {COUNTRY_DIAL_CODES.map((c) => (
-                      <option key={c.iso2} value={c.name}>
-                        {c.name}
-                      </option>
-                    ))}
+                    {countryOptions}
                   </Select>
                 </div>
                 <div className="space-y-1">
                   <Label>Currency</Label>
                   <Select value={form.currencyCode} onChange={(e) => setForm({ ...form, currencyCode: e.target.value })}>
-                    {WORLD_CURRENCIES.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.code} — {c.name}
-                      </option>
-                    ))}
+                    {currencyOptions}
                   </Select>
                 </div>
               </div>
@@ -465,11 +495,7 @@ export function PartiesClient({ parties }: { parties: PartyRow[] }) {
                   <Label>{isIndia ? "State (GST)" : "State / Province / Emirate"}</Label>
                   {isIndia ? (
                     <Select value={form.stateCode} onChange={(e) => setForm({ ...form, stateCode: e.target.value })}>
-                      {INDIAN_STATES.map((s) => (
-                        <option key={s.code} value={s.code}>
-                          {s.code} — {s.name}
-                        </option>
-                      ))}
+                      {stateOptions}
                     </Select>
                   ) : (
                     <Input

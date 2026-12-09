@@ -27,47 +27,59 @@ export default async function ReportsPage({
   const ctx = await getErpContext();
   const supabase = await createServerSupabaseClient();
 
-  const accounts = ctx.organizationId ? await fetchOrganizationAccounts(ctx.organizationId) : [];
-  const journals = ctx.organizationId ? await fetchPostedJournalsWithLines(ctx.organizationId) : [];
-
+  let accounts: Awaited<ReturnType<typeof fetchOrganizationAccounts>> = [];
+  let journals: Awaited<ReturnType<typeof fetchPostedJournalsWithLines>> = [];
   let arRows: { invoiceNumber: string; partyName: string; currency: string; dueDate: string | null; balanceDue: string }[] = [];
   let apRows: { billNumber: string; partyName: string; currency: string; dueDate: string | null; balanceDue: string }[] = [];
   let exportProfRows: { shipmentNumber: string; destination: string; revenueBase: string; costsBase: string; margin: string }[] = [];
   let cashMovements: { date: string; direction: "inflow" | "outflow"; category: "income" | "cogs" | "expense"; accountId: string; accountName: string; amountBase: string }[] = [];
 
   if (ctx.organizationId && supabase) {
-    const [{ data: invs }, { data: bills }, { data: exps }, { data: recs }, { data: pays }, { data: expenses }] =
-      await Promise.all([
-        supabase
-          .from("sales_invoices")
-          .select("invoice_number, currency_code, due_date, total_base, paid_base, parties(name)")
-          .eq("organization_id", ctx.organizationId)
-          .eq("status", "posted"),
-        supabase
-          .from("purchase_bills")
-          .select("bill_number, currency_code, due_date, total_base, paid_base, parties(name)")
-          .eq("organization_id", ctx.organizationId)
-          .eq("status", "posted"),
-        supabase
-          .from("export_shipments")
-          .select("shipment_number, destination_country, export_value_base, freight_base, insurance_base, other_export_costs_base")
-          .eq("organization_id", ctx.organizationId),
-        supabase
-          .from("receipts")
-          .select("receipt_date, amount_base")
-          .eq("organization_id", ctx.organizationId)
-          .eq("status", "posted"),
-        supabase
-          .from("payments")
-          .select("payment_date, amount_base")
-          .eq("organization_id", ctx.organizationId)
-          .eq("status", "posted"),
-        supabase
-          .from("expenses")
-          .select("expense_date, total_base, payment_status")
-          .eq("organization_id", ctx.organizationId)
-          .eq("status", "posted"),
-      ]);
+    const [
+      fetchedAccounts,
+      fetchedJournals,
+      { data: invs },
+      { data: bills },
+      { data: exps },
+      { data: recs },
+      { data: pays },
+      { data: expenses },
+    ] = await Promise.all([
+      fetchOrganizationAccounts(ctx.organizationId),
+      fetchPostedJournalsWithLines(ctx.organizationId),
+      supabase
+        .from("sales_invoices")
+        .select("invoice_number, currency_code, due_date, total_base, paid_base, parties(name)")
+        .eq("organization_id", ctx.organizationId)
+        .eq("status", "posted"),
+      supabase
+        .from("purchase_bills")
+        .select("bill_number, currency_code, due_date, total_base, paid_base, parties(name)")
+        .eq("organization_id", ctx.organizationId)
+        .eq("status", "posted"),
+      supabase
+        .from("export_shipments")
+        .select("shipment_number, destination_country, export_value_base, freight_base, insurance_base, other_export_costs_base")
+        .eq("organization_id", ctx.organizationId),
+      supabase
+        .from("receipts")
+        .select("receipt_date, amount_base")
+        .eq("organization_id", ctx.organizationId)
+        .eq("status", "posted"),
+      supabase
+        .from("payments")
+        .select("payment_date, amount_base")
+        .eq("organization_id", ctx.organizationId)
+        .eq("status", "posted"),
+      supabase
+        .from("expenses")
+        .select("expense_date, total_base, payment_status")
+        .eq("organization_id", ctx.organizationId)
+        .eq("status", "posted"),
+    ]);
+
+    accounts = fetchedAccounts;
+    journals = fetchedJournals;
 
     arRows = (invs ?? [])
       .filter((i) => D(i.total_base).minus(D(i.paid_base)).gt(0))

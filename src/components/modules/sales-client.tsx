@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, Printer, ReceiptText, RefreshCw } from "lucide-react";
+import { Loader2, Plus, Printer, ReceiptText, RefreshCw } from "lucide-react";
 import { computeGstLine } from "@/lib/gst/engine";
 import { INDIAN_STATES } from "@/lib/constants/india";
 import { WORLD_CURRENCIES } from "@/lib/constants/currencies";
@@ -58,6 +58,8 @@ export function SalesClient({
 }) {
   const router = useRouter();
   const [busy, setBusy] = React.useState(false);
+  const [postingId, setPostingId] = React.useState<string | null>(null);
+  const [receiptFxLoading, setReceiptFxLoading] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [confirmOpen, setConfirmOpen] = React.useState(false);
   const [postNow, setPostNow] = React.useState(true);
@@ -272,13 +274,29 @@ export function SalesClient({
                       <Button
                         size="sm"
                         variant="outline"
+                        disabled={postingId === r.id}
                         onClick={async () => {
+                          setPostingId(r.id);
+                          setFeedback(null);
                           const res = await postSalesInvoiceAction(r.id);
+                          setPostingId(null);
                           if (res.error) setFeedback({ type: "err", text: res.error });
-                          else router.refresh();
+                          else {
+                            setFeedback({
+                              type: "ok",
+                              text: `Invoice ${r.invoice_number} posted to ledger & inventory.`,
+                            });
+                            React.startTransition(() => router.refresh());
+                          }
                         }}
                       >
-                        Post
+                        {postingId === r.id ? (
+                          <>
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Posting...
+                          </>
+                        ) : (
+                          "Post"
+                        )}
                       </Button>
                     ) : null}
                     <Button size="sm" variant="ghost" asChild>
@@ -639,13 +657,15 @@ export function SalesClient({
                         size="icon"
                         variant="outline"
                         title="Auto FX Rate"
-                        disabled={receiptForm.currencyCode === "INR"}
+                        disabled={receiptForm.currencyCode === "INR" || receiptFxLoading}
                         onClick={async () => {
+                          setReceiptFxLoading(true);
                           const q = await fetchFxRateToInr(receiptForm.currencyCode, receiptForm.receiptDate, true);
+                          setReceiptFxLoading(false);
                           if (q.rate) setReceiptForm((prev) => ({ ...prev, exchangeRate: q.rate }));
                         }}
                       >
-                        <RefreshCw className="h-3.5 w-3.5" />
+                        <RefreshCw className={`h-3.5 w-3.5 ${receiptFxLoading ? "animate-spin" : ""}`} />
                       </Button>
                     </div>
                   </div>

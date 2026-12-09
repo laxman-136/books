@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Archive, FileSpreadsheet, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { Archive, FileSpreadsheet, Loader2, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { productSchema } from "@/lib/validators/schemas";
 import {
   createProductAction,
@@ -51,7 +51,9 @@ export function ProductsClient({
   taxRates: { id: string; code: string; name: string }[];
 }) {
   const router = useRouter();
+  const formCardRef = React.useRef<HTMLDivElement>(null);
   const [busy, setBusy] = React.useState(false);
+  const [archivingId, setArchivingId] = React.useState<string | null>(null);
   const [feedback, setFeedback] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [showArchived, setShowArchived] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
@@ -158,6 +160,7 @@ export function ProductsClient({
       trackBatches: p.track_batches,
       trackExpiry: p.track_expiry,
     });
+    formCardRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   };
 
   return (
@@ -251,12 +254,12 @@ export function ProductsClient({
                         size="icon"
                         variant="ghost"
                         title={p.is_active ? "Archive / Deactivate" : "Reactivate"}
-                        disabled={busy}
+                        disabled={busy || archivingId === p.id}
                         onClick={async () => {
-                          setBusy(true);
+                          setArchivingId(p.id);
                           setFeedback(null);
                           const res = await toggleProductActiveAction(p.id, !p.is_active);
-                          setBusy(false);
+                          setArchivingId(null);
                           if (res.error) setFeedback({ type: "err", text: res.error });
                           else {
                             setFeedback({
@@ -265,11 +268,13 @@ export function ProductsClient({
                                 ? `"${p.name}" archived.`
                                 : `"${p.name}" reactivated.`,
                             });
-                            router.refresh();
+                            React.startTransition(() => router.refresh());
                           }
                         }}
                       >
-                        {p.is_active ? (
+                        {archivingId === p.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : p.is_active ? (
                           <Archive className="h-3.5 w-3.5" />
                         ) : (
                           <RotateCcw className="h-3.5 w-3.5" />
@@ -292,7 +297,10 @@ export function ProductsClient({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card
+          ref={formCardRef}
+          className={editingId ? "ring-2 ring-[var(--brand-gold)]/50" : undefined}
+        >
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <CardTitle>
               {editingId
