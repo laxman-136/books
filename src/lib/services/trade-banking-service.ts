@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getErpContext } from "./auth-context";
+import { getErpContext, invalidateErpOrgContextCache } from "./auth-context";
 import { fetchOrganizationAccounts } from "./erp-data";
 import { allocateLandedCosts, type AllocationMethod } from "@/lib/trade/engine";
 import { parseBankStatementCsv, type BankCsvMapping } from "@/lib/banking/engine";
@@ -440,6 +440,7 @@ export async function updateCompanySettingsAction(raw: unknown) {
   ]);
 
   if (cErr || aErr) return { error: cErr?.message ?? aErr?.message };
+  invalidateErpOrgContextCache(ctx.organizationId);
   revalidatePath("/settings");
   revalidatePath("/dashboard");
   return { success: true };

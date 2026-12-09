@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { getErpContext, invalidateSignedLogoCache } from "@/lib/services/auth-context";
+import {
+  getErpContext,
+  invalidateErpOrgContextCache,
+  invalidateSignedLogoCache,
+} from "@/lib/services/auth-context";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getStorageProvider } from "@/lib/storage";
 
@@ -76,6 +80,7 @@ export async function POST(req: Request) {
     }
 
     const signedUrl = await storage.getSignedUrl(objectKey, 3600);
+    invalidateErpOrgContextCache(ctx.organizationId);
     return NextResponse.json({ logoObjectKey: objectKey, signedUrl });
   } catch (err) {
     return NextResponse.json(
@@ -122,6 +127,7 @@ export async function DELETE() {
       }
     }
 
+    invalidateErpOrgContextCache(ctx.organizationId);
     return NextResponse.json({ success: true });
   } catch (err) {
     return NextResponse.json(

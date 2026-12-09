@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
+import { clearVerifiedAuthCaches } from "@/lib/services/auth-context";
 
 export interface AuthActionResult {
   error?: string;
@@ -96,6 +97,7 @@ export async function signUpOwnerAction(
 }
 
 export async function signOutAction() {
+  clearVerifiedAuthCaches();
   const supabase = await createServerSupabaseClient();
   if (supabase) {
     await supabase.auth.signOut();

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getErpContext } from "./auth-context";
+import { getErpContext, invalidateErpOrgContextCache } from "./auth-context";
 import { fetchOrganizationAccounts } from "./erp-data";
 import { validateJournalEntry } from "@/lib/accounting/engine";
 import { journalEntrySchema } from "@/lib/validators/schemas";
@@ -195,6 +195,7 @@ export async function lockPeriodAction(fyId: string, lockedUntilDate: string) {
     .eq("organization_id", ctx.organizationId);
 
   if (error) return { error: error.message };
+  invalidateErpOrgContextCache(ctx.organizationId);
   revalidatePath("/accounting");
   revalidatePath("/settings");
   return { success: true };
