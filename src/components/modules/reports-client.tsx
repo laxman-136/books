@@ -67,24 +67,24 @@ export function ReportsClient({
   return (
     <div className="space-y-6">
       <Card className="no-print">
-        <CardContent className="flex flex-wrap items-end justify-between gap-3 pt-5">
-          <div className="flex flex-wrap items-end gap-3">
+        <CardContent className="flex flex-col gap-3 pt-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-end">
             <div className="space-y-1">
               <label className="text-xs font-medium text-[var(--text-secondary)]">From</label>
-              <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-40" />
+              <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-full sm:w-40" />
             </div>
             <div className="space-y-1">
               <label className="text-xs font-medium text-[var(--text-secondary)]">To / As Of</label>
-              <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-40" />
+              <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-full sm:w-40" />
             </div>
             <div className="space-y-1">
               <label className="text-xs font-medium text-[var(--text-secondary)]">P&L Basis</label>
-              <Select value={selectedBasis} onChange={(e) => setSelectedBasis(e.target.value as "accrual" | "cash")} className="w-36">
+              <Select value={selectedBasis} onChange={(e) => setSelectedBasis(e.target.value as "accrual" | "cash")} className="w-full sm:w-36">
                 <option value="accrual">Accrual</option>
                 <option value="cash">Cash</option>
               </Select>
             </div>
-            <Button onClick={apply} disabled={isPending}>
+            <Button onClick={apply} disabled={isPending} className="w-full sm:w-auto">
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />

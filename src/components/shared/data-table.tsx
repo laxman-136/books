@@ -162,7 +162,7 @@ export function DataTable<T>({
       </div>
 
       {sorted.length > pageSize ? (
-        <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+        <div className="flex flex-col gap-2 text-xs text-[var(--text-secondary)] sm:flex-row sm:items-center sm:justify-between">
           <span>
             Showing {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, sorted.length)} of{" "}
             {sorted.length}

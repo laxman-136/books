@@ -151,13 +151,13 @@ export function DashboardClient({
     <div className="space-y-6">
       {/* Controls Bar */}
       <Card>
-        <CardContent className="flex flex-wrap items-end gap-3 pt-5">
+        <CardContent className="grid grid-cols-1 gap-3 pt-5 sm:flex sm:flex-wrap sm:items-end">
           <div className="space-y-1">
             <label className="text-xs font-medium text-[var(--text-secondary)]">Accounting Basis</label>
             <Select
               value={selectedBasis}
               onChange={(e) => setSelectedBasis(e.target.value as "accrual" | "cash")}
-              className="w-40"
+              className="w-full sm:w-40"
             >
               <option value="accrual">Accrual Basis</option>
               <option value="cash">Cash Basis</option>
@@ -165,13 +165,13 @@ export function DashboardClient({
           </div>
           <div className="space-y-1">
             <label className="text-xs font-medium text-[var(--text-secondary)]">From Date</label>
-            <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-40" />
+            <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-full sm:w-40" />
           </div>
           <div className="space-y-1">
             <label className="text-xs font-medium text-[var(--text-secondary)]">To Date</label>
-            <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-40" />
+            <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-full sm:w-40" />
           </div>
-          <Button onClick={applyFilter} disabled={isPending}>
+          <Button onClick={applyFilter} disabled={isPending} className="w-full sm:w-auto">
             {isPending ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -198,22 +198,22 @@ export function DashboardClient({
       ) : null}
 
       {/* 12 Financial KPIs */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {kpiCards.map((kpi) => {
           const Icon = kpi.icon;
           return (
             <Card key={kpi.label}>
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardDescription className="text-xs font-medium uppercase tracking-wider">
+              <CardHeader className="flex flex-row items-center justify-between gap-1 p-3.5 pb-1.5 sm:p-5 sm:pb-2">
+                <CardDescription className="truncate text-[10px] sm:text-xs font-medium uppercase tracking-wider">
                   {kpi.label}
                 </CardDescription>
-                <Icon className="h-4 w-4 text-[var(--brand-gold)]" />
+                <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--brand-gold)] sm:h-4 sm:w-4" />
               </CardHeader>
-              <CardContent>
+              <CardContent className="p-3.5 pt-0 sm:p-5 sm:pt-0">
                 <MoneyDisplay
                   amount={kpi.value}
                   colorize={kpi.colorize}
-                  className="text-xl font-semibold"
+                  className="text-sm font-semibold sm:text-xl"
                 />
               </CardContent>
             </Card>
@@ -245,7 +245,7 @@ export function DashboardClient({
               <CardTitle>Sales vs Purchases & Expenses</CardTitle>
               <CardDescription>Monthly performance in INR derived from posted documents</CardDescription>
             </CardHeader>
-            <CardContent className="h-76 pt-2">
+            <CardContent className="h-64 pt-2 sm:h-76">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={summary.monthlySeries}
@@ -308,7 +308,7 @@ export function DashboardClient({
               <CardTitle>Profit & Loss Trend</CardTitle>
               <CardDescription>Net operating trend ({summary.basis} view)</CardDescription>
             </CardHeader>
-            <CardContent className="h-76 pt-2">
+            <CardContent className="h-64 pt-2 sm:h-76">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart
                   data={summary.monthlySeries}

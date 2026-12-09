@@ -343,8 +343,9 @@ export function AccountingClient({
 
               <div className="space-y-2">
                 {lines.map((line, idx) => (
-                  <div key={idx} className="grid items-center gap-2 rounded-md border border-[var(--border-default)] p-2.5 sm:grid-cols-12">
-                    <div className="sm:col-span-4">
+                  <div key={idx} className="grid grid-cols-2 items-center gap-2 rounded-md border border-[var(--border-default)] p-2.5 sm:grid-cols-12">
+                    <div className="col-span-2 sm:col-span-4">
+                      <Label className="mb-1 block text-[10px] sm:hidden">Ledger Account</Label>
                       <Select
                         value={line.accountId}
                         onChange={(e) => {
@@ -361,7 +362,8 @@ export function AccountingClient({
                         ))}
                       </Select>
                     </div>
-                    <div className="sm:col-span-3">
+                    <div className="col-span-2 sm:col-span-3">
+                      <Label className="mb-1 block text-[10px] sm:hidden">Line Memo</Label>
                       <Input
                         placeholder="Line memo"
                         value={line.description}
@@ -372,7 +374,8 @@ export function AccountingClient({
                         }}
                       />
                     </div>
-                    <div className="sm:col-span-2">
+                    <div className="col-span-1 sm:col-span-2">
+                      <Label className="mb-1 block text-[10px] sm:hidden">Debit (INR)</Label>
                       <Input
                         type="number"
                         step="0.01"
@@ -387,7 +390,8 @@ export function AccountingClient({
                         }}
                       />
                     </div>
-                    <div className="sm:col-span-2">
+                    <div className="col-span-1 sm:col-span-2">
+                      <Label className="mb-1 block text-[10px] sm:hidden">Credit (INR)</Label>
                       <Input
                         type="number"
                         step="0.01"
@@ -402,7 +406,7 @@ export function AccountingClient({
                         }}
                       />
                     </div>
-                    <div className="flex justify-end sm:col-span-1">
+                    <div className="col-span-2 flex justify-end sm:col-span-1">
                       <Button
                         type="button"
                         variant="ghost"
@@ -445,9 +449,10 @@ export function AccountingClient({
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
                 <Button
                   variant="outline"
+                  className="w-full sm:w-auto"
                   disabled={busy || !isBalanced}
                   onClick={() => {
                     const check = journalEntrySchema.safeParse({
@@ -472,6 +477,7 @@ export function AccountingClient({
                   Save as Draft
                 </Button>
                 <Button
+                  className="w-full sm:w-auto"
                   disabled={busy || !isBalanced}
                   onClick={() => {
                     const check = journalEntrySchema.safeParse({
@@ -643,11 +649,12 @@ export function AccountingClient({
                       </div>
                       <StatusBadge status={fy.status} />
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                       <Input type="date" value={lockUntil} onChange={(e) => setLockUntil(e.target.value)} />
                       <Button
                         size="sm"
                         variant="outline"
+                        className="w-full sm:w-auto shrink-0"
                         disabled={!lockUntil || lockingFyId === fy.id}
                         onClick={async () => {
                           setLockingFyId(fy.id);

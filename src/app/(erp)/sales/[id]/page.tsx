@@ -47,8 +47,8 @@ export default async function SalesInvoiceDetailPage({
       </div>
 
       {/* Printable NAGATERRA Branded Invoice */}
-      <div className="mx-auto max-w-4xl rounded-lg border border-[var(--border-default)] bg-white p-8 text-[#102B24] shadow-sm">
-        <div className="flex flex-wrap items-start justify-between border-b-2 border-[#173D32] pb-6">
+      <div className="mx-auto max-w-4xl rounded-lg border border-[var(--border-default)] bg-white p-4 text-[#102B24] shadow-sm sm:p-8">
+        <div className="flex flex-col gap-4 border-b-2 border-[#173D32] pb-6 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <div className="inline-flex items-center gap-3">
               {logoUrl ? (
@@ -76,7 +76,7 @@ export default async function SalesInvoiceDetailPage({
             </div>
           </div>
 
-          <div className="text-right">
+          <div className="text-left sm:text-right">
             <div className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C6A66B]">
               {invoice.is_export ? "EXPORT INVOICE" : "TAX INVOICE"}
             </div>
@@ -105,35 +105,37 @@ export default async function SalesInvoiceDetailPage({
           </div>
         </div>
 
-        <table className="w-full border-collapse text-xs">
-          <thead>
-            <tr className="bg-[#173D32] text-white">
-              <th className="p-2 text-left">#</th>
-              <th className="p-2 text-left">Description</th>
-              <th className="p-2 text-left">HSN/SAC</th>
-              <th className="p-2 text-right">Qty</th>
-              <th className="p-2 text-right">Rate ({invoice.currency_code})</th>
-              <th className="p-2 text-right">GST %</th>
-              <th className="p-2 text-right">Total (INR)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(invoice.sales_invoice_items ?? []).map((item: Record<string, unknown>, idx: number) => (
-              <tr key={String(item.id)} className="border-b border-[#E2DDD0]">
-                <td className="p-2">{idx + 1}</td>
-                <td className="p-2 font-medium">{String(item.description)}</td>
-                <td className="p-2 font-mono">{String(item.hsn_sac_code ?? "-")}</td>
-                <td className="p-2 text-right">{String(item.quantity)} {String(item.unit_code)}</td>
-                <td className="p-2 text-right">{Number(item.rate_fc).toFixed(2)}</td>
-                <td className="p-2 text-right">{Number(item.gst_rate_percent)}%</td>
-                <td className="p-2 text-right"><MoneyDisplay amount={String(item.line_total_base)} /></td>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[600px] border-collapse text-xs">
+            <thead>
+              <tr className="bg-[#173D32] text-white">
+                <th className="p-2 text-left">#</th>
+                <th className="p-2 text-left">Description</th>
+                <th className="p-2 text-left">HSN/SAC</th>
+                <th className="p-2 text-right">Qty</th>
+                <th className="p-2 text-right">Rate ({invoice.currency_code})</th>
+                <th className="p-2 text-right">GST %</th>
+                <th className="p-2 text-right">Total (INR)</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {(invoice.sales_invoice_items ?? []).map((item: Record<string, unknown>, idx: number) => (
+                <tr key={String(item.id)} className="border-b border-[#E2DDD0]">
+                  <td className="p-2">{idx + 1}</td>
+                  <td className="p-2 font-medium">{String(item.description)}</td>
+                  <td className="p-2 font-mono">{String(item.hsn_sac_code ?? "-")}</td>
+                  <td className="p-2 text-right">{String(item.quantity)} {String(item.unit_code)}</td>
+                  <td className="p-2 text-right">{Number(item.rate_fc).toFixed(2)}</td>
+                  <td className="p-2 text-right">{Number(item.gst_rate_percent)}%</td>
+                  <td className="p-2 text-right"><MoneyDisplay amount={String(item.line_total_base)} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
         <div className="mt-6 flex justify-end">
-          <div className="w-72 space-y-1.5 text-xs">
+          <div className="w-full space-y-1.5 text-xs sm:w-72">
             <div className="flex justify-between">
               <span>CGST (INR)</span>
               <MoneyDisplay amount={invoice.cgst_base} />

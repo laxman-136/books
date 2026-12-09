@@ -286,7 +286,7 @@ export function PartiesClient({ parties }: { parties: PartyRow[] }) {
                   <Select
                     value={typeFilter}
                     onChange={(e) => setTypeFilter(e.target.value)}
-                    className="w-44"
+                    className="w-full sm:w-44"
                   >
                     <option value="all">All Party Types</option>
                     <option value="customer">Customers</option>
@@ -476,7 +476,7 @@ export function PartiesClient({ parties }: { parties: PartyRow[] }) {
                   onChange={(nextPhone) => setForm({ ...form, phone: nextPhone })}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <div className="space-y-1">
                   <Label>Country *</Label>
                   <Select value={form.country} onChange={(e) => handleCountryChange(e.target.value)}>
@@ -490,7 +490,7 @@ export function PartiesClient({ parties }: { parties: PartyRow[] }) {
                   </Select>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <div className="space-y-1">
                   <Label>{isIndia ? "State (GST)" : "State / Province / Emirate"}</Label>
                   {isIndia ? (
@@ -518,7 +518,7 @@ export function PartiesClient({ parties }: { parties: PartyRow[] }) {
                 </div>
               </div>
               {isIndia ? (
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <div className="space-y-1">
                     <Label>GSTIN (15 chars, India)</Label>
                     <Input

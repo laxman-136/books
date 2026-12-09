@@ -228,8 +228,8 @@ export function ErpShell({
       ) : null}
 
       {/* Main Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--border-default)] bg-[var(--bg-surface)]/95 px-4 backdrop-blur-sm lg:px-6 relative">
+      <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
+        <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[var(--border-default)] bg-[var(--bg-surface)]/95 px-3 backdrop-blur-sm sm:px-4 lg:px-6 relative">
           {isNavigating ? (
             <div
               className="pointer-events-none absolute inset-x-0 top-0 h-0.5 overflow-hidden bg-[var(--brand-gold)]/20"
@@ -238,18 +238,39 @@ export function ErpShell({
               <div className="h-full w-1/2 animate-pulse bg-[var(--brand-gold)]" />
             </div>
           ) : null}
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Button
               variant="ghost"
               size="icon"
-              className="lg:hidden"
+              className="lg:hidden shrink-0"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation"
             >
               <Menu className="h-5 w-5" />
             </Button>
-            <div className="flex items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--brand-gold)]/40 bg-[var(--brand-gold-soft)] px-2.5 py-0.5 font-medium text-[var(--text-primary)]">
+            <Link
+              href="/dashboard"
+              onClick={() => handleNavClick("/dashboard")}
+              className="flex items-center gap-1.5 lg:hidden shrink-0"
+            >
+              {companyLogoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={companyLogoUrl}
+                  alt={organizationName}
+                  className="h-6 w-6 rounded bg-white object-contain p-0.5 border border-[var(--border-default)]"
+                />
+              ) : (
+                <div className="flex h-6 w-6 items-center justify-center rounded bg-[var(--brand-forest)] text-[var(--brand-gold)] text-[10px] font-bold">
+                  NT
+                </div>
+              )}
+              <span className="text-xs font-semibold tracking-wide text-[var(--text-primary)] hidden xs:inline">
+                NAGATERRA
+              </span>
+            </Link>
+            <div className="flex min-w-0 items-center gap-2 text-xs">
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--brand-gold)]/40 bg-[var(--brand-gold-soft)] px-2 py-0.5 text-[11px] sm:px-2.5 sm:text-xs font-medium text-[var(--text-primary)]">
                 <Receipt className="h-3 w-3 text-[var(--brand-forest)] dark:text-[var(--brand-gold)]" />
                 {financialYearLabel}
               </span>
@@ -257,15 +278,15 @@ export function ErpShell({
               {!isConfigured ? (
                 <Link
                   href="/settings"
-                  className="rounded-full bg-amber-500/15 px-2.5 py-0.5 font-medium text-[var(--status-warning)] hover:underline"
+                  className="truncate rounded-full bg-amber-500/15 px-2.5 py-0.5 font-medium text-[var(--status-warning)] hover:underline"
                 >
-                  Database Setup Pending
+                  Setup Pending
                 </Link>
               ) : null}
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {userEmail ? (
               <span className="hidden text-xs text-[var(--text-secondary)] md:inline">
                 {userEmail}
@@ -283,7 +304,55 @@ export function ErpShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 lg:p-6">{children}</main>
+        <main className="mx-auto w-full max-w-[1440px] flex-1 p-3 pb-20 sm:p-4 sm:pb-20 lg:p-6 lg:pb-6">
+          {children}
+        </main>
+
+        {/* Mobile Bottom Quick Navigation Bar */}
+        <nav
+          aria-label="Mobile quick navigation"
+          className="no-print fixed inset-x-0 bottom-0 z-30 flex h-15 items-center justify-around border-t border-[var(--border-default)] bg-[var(--bg-surface)]/95 px-1 backdrop-blur-md lg:hidden"
+        >
+          {[
+            { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+            { label: "Sales", href: "/sales", icon: ShoppingBag },
+            { label: "Purchases", href: "/purchases", icon: ShoppingCart },
+            { label: "Parties", href: "/parties", icon: Users },
+          ].map((item) => {
+            const Icon = item.icon;
+            const isCurrent = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const isTarget = pendingHref === item.href && !isCurrent;
+            const active = pendingHref ? isTarget : isCurrent;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => handleNavClick(item.href)}
+                className={cn(
+                  "flex min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-md px-2 py-1 text-[10px] font-medium transition-colors",
+                  active
+                    ? "text-[var(--brand-forest)] dark:text-[var(--brand-gold)]"
+                    : "text-[var(--text-secondary)]"
+                )}
+              >
+                {isTarget ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-[var(--brand-gold)]" />
+                ) : (
+                  <Icon className="h-4 w-4" />
+                )}
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            className="flex min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-md px-2 py-1 text-[10px] font-medium text-[var(--text-secondary)] cursor-pointer"
+          >
+            <Menu className="h-4 w-4" />
+            <span>More</span>
+          </button>
+        </nav>
       </div>
     </div>
   );

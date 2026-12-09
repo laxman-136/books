@@ -357,7 +357,7 @@ export function SettingsClient({
                 </div>
                 <div className="space-y-1">
                   <Label>Bank Account # (9–18 digits) / IFSC (11 chars)</Label>
-                  <div className="flex gap-2">
+                  <div className="grid grid-cols-1 gap-2 sm:flex">
                     <Input
                       maxLength={18}
                       inputMode="numeric"
@@ -415,13 +415,13 @@ export function SettingsClient({
                     <option value="cash">Cash Basis</option>
                   </Select>
                 </div>
-                <div className="flex items-center justify-between pt-5">
+                <div className="flex items-center justify-between pt-2 sm:pt-5">
                   <Label>Allow Negative Stock Override</Label>
                   <Switch checked={form.allowNegativeStock} onCheckedChange={(v) => setForm({ ...form, allowNegativeStock: v })} />
                 </div>
               </div>
 
-              <Button type="submit" disabled={busy || !isConfigured}>
+              <Button type="submit" className="w-full sm:w-auto" disabled={busy || !isConfigured}>
                 {busy ? "Saving..." : "Save Configuration"}
               </Button>
             </form>

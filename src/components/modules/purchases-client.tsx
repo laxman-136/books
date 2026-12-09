@@ -269,7 +269,7 @@ export function PurchasesClient({
                   </div>
                 </div>
 
-                <Button type="submit" disabled={busy || !form.partyId || !form.productId}>
+                <Button type="submit" className="w-full sm:w-auto" disabled={busy || !form.partyId || !form.productId}>
                   {busy ? "Posting..." : "Post Purchase Bill & Stock Inward"}
                 </Button>
               </form>

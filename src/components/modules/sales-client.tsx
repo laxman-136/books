@@ -421,13 +421,13 @@ export function SalesClient({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-6 rounded-md bg-[var(--bg-subtle)] px-3 py-2">
+              <div className="flex flex-col gap-3 rounded-md bg-[var(--bg-subtle)] px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-6">
                 <div className="flex items-center gap-2">
                   <Switch checked={isExport} onCheckedChange={setIsExport} />
                   <Label>Export Supply</Label>
                 </div>
                 {isExport ? (
-                  <Select value={exportType} onChange={(e) => setExportType(e.target.value as typeof exportType)} className="w-56">
+                  <Select value={exportType} onChange={(e) => setExportType(e.target.value as typeof exportType)} className="w-full sm:w-56">
                     <option value="lut_zero_rated">Zero-Rated under LUT (0% IGST)</option>
                     <option value="with_igst">Export with Payment of IGST</option>
                   </Select>
@@ -435,8 +435,8 @@ export function SalesClient({
               </div>
 
               {items.map((item, idx) => (
-                <div key={idx} className="grid gap-2 rounded-md border border-[var(--border-default)] p-3 sm:grid-cols-12">
-                  <div className="sm:col-span-3">
+                <div key={idx} className="grid grid-cols-2 gap-2.5 rounded-md border border-[var(--border-default)] p-3 sm:grid-cols-12">
+                  <div className="col-span-2 sm:col-span-3">
                     <Label className="text-[10px]">Product</Label>
                     <Select
                       value={item.productId}
@@ -458,7 +458,7 @@ export function SalesClient({
                       ))}
                     </Select>
                   </div>
-                  <div className="sm:col-span-2">
+                  <div className="col-span-2 sm:col-span-2">
                     <Label className="text-[10px]">Warehouse</Label>
                     <Select
                       value={item.warehouseId}
@@ -473,7 +473,7 @@ export function SalesClient({
                       ))}
                     </Select>
                   </div>
-                  <div className="sm:col-span-3">
+                  <div className="col-span-2 sm:col-span-3">
                     <Label className="text-[10px]">Description</Label>
                     <Input
                       value={item.description}
@@ -484,7 +484,7 @@ export function SalesClient({
                       }}
                     />
                   </div>
-                  <div className="sm:col-span-1">
+                  <div className="col-span-1 sm:col-span-1">
                     <Label className="text-[10px]">Qty</Label>
                     <Input
                       type="number"
@@ -497,7 +497,7 @@ export function SalesClient({
                       }}
                     />
                   </div>
-                  <div className="sm:col-span-2">
+                  <div className="col-span-1 sm:col-span-2">
                     <Label className="text-[10px]">Rate ({currencyCode})</Label>
                     <Input
                       type="number"
@@ -510,7 +510,7 @@ export function SalesClient({
                       }}
                     />
                   </div>
-                  <div className="sm:col-span-1">
+                  <div className="col-span-2 sm:col-span-1">
                     <Label className="text-[10px]">GST %</Label>
                     <Input
                       type="number"
@@ -557,9 +557,10 @@ export function SalesClient({
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
                 <Button
                   variant="outline"
+                  className="w-full sm:w-auto"
                   disabled={busy || !partyId}
                   onClick={() => {
                     setPostNow(false);
@@ -569,6 +570,7 @@ export function SalesClient({
                   Save Draft
                 </Button>
                 <Button
+                  className="w-full sm:w-auto"
                   disabled={busy || !partyId}
                   onClick={() => {
                     setPostNow(true);

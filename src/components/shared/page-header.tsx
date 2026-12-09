@@ -15,13 +15,13 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, description, breadcrumbs, actions }: PageHeaderProps) {
   return (
-    <div className="mb-6 flex flex-col gap-3 border-b border-[var(--border-default)] pb-4 sm:flex-row sm:items-center sm:justify-between no-print">
-      <div>
+    <div className="mb-5 flex flex-col gap-3 border-b border-[var(--border-default)] pb-4 sm:mb-6 sm:flex-row sm:items-center sm:justify-between no-print">
+      <div className="min-w-0">
         {breadcrumbs && breadcrumbs.length > 0 ? (
-          <nav aria-label="Breadcrumb" className="mb-1.5 flex items-center gap-1 text-xs text-[var(--text-muted)]">
+          <nav aria-label="Breadcrumb" className="mb-1.5 flex flex-wrap items-center gap-1 text-xs text-[var(--text-muted)]">
             {breadcrumbs.map((crumb, idx) => (
               <span key={crumb.label} className="flex items-center gap-1">
-                {idx > 0 && <ChevronRight className="h-3 w-3" />}
+                {idx > 0 && <ChevronRight className="h-3 w-3 shrink-0" />}
                 {crumb.href ? (
                   <Link href={crumb.href} className="hover:text-[var(--text-primary)]">
                     {crumb.label}
@@ -33,9 +33,9 @@ export function PageHeader({ title, description, breadcrumbs, actions }: PageHea
             ))}
           </nav>
         ) : null}
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
         {description ? (
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">{description}</p>
+          <p className="mt-1 text-xs text-[var(--text-secondary)] sm:text-sm">{description}</p>
         ) : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
