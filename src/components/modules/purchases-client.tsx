@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { RefreshCw } from "lucide-react";
+import { Loader2, Receipt, RefreshCw } from "lucide-react";
 import { WORLD_CURRENCIES } from "@/lib/constants/currencies";
 import { fetchFxRateToInr } from "@/lib/utils/fx-client";
 import { createAndPostPurchaseBillAction } from "@/lib/services/operations-service";
@@ -67,6 +67,28 @@ export function PurchasesClient({
     postImmediately: true,
   });
 
+  const currencyOptions = React.useMemo(
+    () =>
+      WORLD_CURRENCIES.map((cur) => (
+        <option key={cur.code} value={cur.code}>
+          {cur.code} — {cur.name}
+        </option>
+      )),
+    []
+  );
+
+  const preview = React.useMemo(() => {
+    const qty = Number(form.quantity) || 0;
+    const rate = Number(form.rateFc) || 0;
+    const fx = Number(form.exchangeRate) || 1;
+    const freight = Number(form.freightBase) || 0;
+    const gstPct = form.isImport ? 0 : Number(form.gstRatePercent) || 0;
+    const taxableBase = qty * rate * fx;
+    const gstAmount = (taxableBase * gstPct) / 100;
+    const totalBase = taxableBase + gstAmount + freight;
+    return { taxableBase, gstAmount, freight, totalBase };
+  }, [form.quantity, form.rateFc, form.exchangeRate, form.freightBase, form.gstRatePercent, form.isImport]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -77,7 +99,7 @@ export function PurchasesClient({
     else {
       setFeedback({ type: "ok", text: `Purchase Bill ${form.billNumber} posted to inventory & ledger.` });
       setForm({ ...form, billNumber: `NG-BILL-${Date.now().toString().slice(-5)}`, supplierInvoiceNumber: "" });
-      router.refresh();
+      React.startTransition(() => router.refresh());
     }
   };
 
@@ -96,7 +118,7 @@ export function PurchasesClient({
       ) : null}
 
       <Tabs defaultValue="list">
-        <TabsList>
+        <TabsList className="grid w-full grid-cols-2 sm:inline-flex sm:w-auto">
           <TabsTrigger value="list">Supplier Bills</TabsTrigger>
           <TabsTrigger value="create">Record Purchase Bill</TabsTrigger>
         </TabsList>
@@ -134,30 +156,51 @@ export function PurchasesClient({
 
         <TabsContent value="create">
           <Card>
-            <CardHeader>
-              <CardTitle>Record Domestic or Import Purchase Bill</CardTitle>
+            <CardHeader className="p-4 sm:p-5">
+              <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                <Receipt className="h-4 w-4 shrink-0 text-[var(--brand-gold)]" />
+                Record Purchase Bill
+              </CardTitle>
               <CardDescription>
-                Atomically creates Inventory Asset, Input GST, Accounts Payable, and Stock Receipt entries
+                Posts Inventory Asset, Input GST, Accounts Payable, and Stock Receipt atomically
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-4 pt-0 sm:p-5 sm:pt-0">
               <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid gap-3 sm:grid-cols-4">
+                {/* Bill & Supplier */}
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
                   <div className="space-y-1">
-                    <Label>Internal Bill #</Label>
-                    <Input required value={form.billNumber} onChange={(e) => setForm({ ...form, billNumber: e.target.value })} />
+                    <Label className="text-xs">Internal Bill #</Label>
+                    <Input
+                      required
+                      value={form.billNumber}
+                      onChange={(e) => setForm({ ...form, billNumber: e.target.value })}
+                    />
                   </div>
                   <div className="space-y-1">
-                    <Label>Supplier Invoice #</Label>
-                    <Input value={form.supplierInvoiceNumber} onChange={(e) => setForm({ ...form, supplierInvoiceNumber: e.target.value })} />
+                    <Label className="text-xs">Supplier Invoice #</Label>
+                    <Input
+                      placeholder="Optional ref"
+                      value={form.supplierInvoiceNumber}
+                      onChange={(e) => setForm({ ...form, supplierInvoiceNumber: e.target.value })}
+                    />
                   </div>
-                  <div className="space-y-1">
-                    <Label>Bill Date</Label>
-                    <Input type="date" required value={form.billDate} onChange={(e) => setForm({ ...form, billDate: e.target.value })} />
+                  <div className="col-span-2 space-y-1 sm:col-span-1">
+                    <Label className="text-xs">Bill Date</Label>
+                    <Input
+                      type="date"
+                      required
+                      value={form.billDate}
+                      onChange={(e) => setForm({ ...form, billDate: e.target.value })}
+                    />
                   </div>
-                  <div className="space-y-1">
-                    <Label>Supplier</Label>
-                    <Select required value={form.partyId} onChange={(e) => setForm({ ...form, partyId: e.target.value })}>
+                  <div className="col-span-2 space-y-1 sm:col-span-1">
+                    <Label className="text-xs">Supplier</Label>
+                    <Select
+                      required
+                      value={form.partyId}
+                      onChange={(e) => setForm({ ...form, partyId: e.target.value })}
+                    >
                       <option value="">Select Supplier</option>
                       {suppliers.map((s) => (
                         <option key={s.id} value={s.id}>{s.name}</option>
@@ -166,49 +209,74 @@ export function PurchasesClient({
                   </div>
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-4">
-                  <div className="space-y-1">
-                    <Label>Product</Label>
-                    <Select
-                      required
-                      value={form.productId}
-                      onChange={(e) => {
-                        const p = products.find((x) => x.id === e.target.value);
-                        setForm({
-                          ...form,
-                          productId: e.target.value,
-                          description: p?.name ?? "",
-                          hsnSacCode: p?.hsn_sac_code ?? "",
-                          rateFc: String(p?.purchase_price ?? "0"),
-                        });
-                      }}
-                    >
-                      {products.map((p) => (
-                        <option key={p.id} value={p.id}>{p.sku} — {p.name}</option>
-                      ))}
-                    </Select>
+                {/* Item & Warehouse Inward */}
+                <div className="space-y-2.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-subtle)]/35 p-3 sm:p-4">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                    Item &amp; Stock Inward
                   </div>
-                  <div className="space-y-1">
-                    <Label>Warehouse</Label>
-                    <Select required value={form.warehouseId} onChange={(e) => setForm({ ...form, warehouseId: e.target.value })}>
-                      {warehouses.map((w) => (
-                        <option key={w.id} value={w.id}>{w.code} — {w.name}</option>
-                      ))}
-                    </Select>
-                  </div>
-                  <div className="space-y-1">
-                    <Label>Quantity</Label>
-                    <Input type="number" step="0.01" required value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} />
-                  </div>
-                  <div className="space-y-1">
-                    <Label>Rate ({form.currencyCode})</Label>
-                    <Input type="number" step="0.01" required value={form.rateFc} onChange={(e) => setForm({ ...form, rateFc: e.target.value })} />
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+                    <div className="col-span-2 space-y-1 sm:col-span-1">
+                      <Label className="text-xs">Product</Label>
+                      <Select
+                        required
+                        value={form.productId}
+                        onChange={(e) => {
+                          const p = products.find((x) => x.id === e.target.value);
+                          setForm({
+                            ...form,
+                            productId: e.target.value,
+                            description: p?.name ?? "",
+                            hsnSacCode: p?.hsn_sac_code ?? "",
+                            rateFc: String(p?.purchase_price ?? "0"),
+                          });
+                        }}
+                      >
+                        {products.map((p) => (
+                          <option key={p.id} value={p.id}>{p.sku} — {p.name}</option>
+                        ))}
+                      </Select>
+                    </div>
+                    <div className="col-span-2 space-y-1 sm:col-span-1">
+                      <Label className="text-xs">Warehouse</Label>
+                      <Select
+                        required
+                        value={form.warehouseId}
+                        onChange={(e) => setForm({ ...form, warehouseId: e.target.value })}
+                      >
+                        {warehouses.map((w) => (
+                          <option key={w.id} value={w.id}>{w.code} — {w.name}</option>
+                        ))}
+                      </Select>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Quantity</Label>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        inputMode="decimal"
+                        required
+                        value={form.quantity}
+                        onChange={(e) => setForm({ ...form, quantity: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Rate ({form.currencyCode})</Label>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        inputMode="decimal"
+                        required
+                        value={form.rateFc}
+                        onChange={(e) => setForm({ ...form, rateFc: e.target.value })}
+                      />
+                    </div>
                   </div>
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-4">
+                {/* Currency, Tax & Freight */}
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
                   <div className="space-y-1">
-                    <Label>Currency</Label>
+                    <Label className="text-xs">Currency</Label>
                     <Select
                       value={form.currencyCode}
                       onChange={async (e) => {
@@ -220,21 +288,25 @@ export function PurchasesClient({
                         }
                       }}
                     >
-                      {WORLD_CURRENCIES.map((cur) => (
-                        <option key={cur.code} value={cur.code}>
-                          {cur.code} — {cur.name}
-                        </option>
-                      ))}
+                      {currencyOptions}
                     </Select>
                   </div>
                   <div className="space-y-1">
-                    <Label>FX Rate to INR</Label>
+                    <Label className="text-xs">FX Rate to INR</Label>
                     <div className="flex gap-1.5">
-                      <Input type="number" step="0.000001" value={form.exchangeRate} onChange={(e) => setForm({ ...form, exchangeRate: e.target.value })} />
+                      <Input
+                        type="number"
+                        step="0.000001"
+                        inputMode="decimal"
+                        className="min-w-0"
+                        value={form.exchangeRate}
+                        onChange={(e) => setForm({ ...form, exchangeRate: e.target.value })}
+                      />
                       <Button
                         type="button"
                         size="icon"
                         variant="outline"
+                        className="shrink-0"
                         title="Fetch live FX rate to INR"
                         disabled={form.currencyCode === "INR" || fxLoading}
                         onClick={async () => {
@@ -249,29 +321,79 @@ export function PurchasesClient({
                     </div>
                   </div>
                   <div className="space-y-1">
-                    <Label>GST % (Domestic)</Label>
-                    <Input type="number" disabled={form.isImport} value={form.gstRatePercent} onChange={(e) => setForm({ ...form, gstRatePercent: e.target.value })} />
+                    <Label className="text-xs">GST % (Domestic)</Label>
+                    <Input
+                      type="number"
+                      inputMode="decimal"
+                      disabled={form.isImport}
+                      value={form.gstRatePercent}
+                      onChange={(e) => setForm({ ...form, gstRatePercent: e.target.value })}
+                    />
                   </div>
                   <div className="space-y-1">
-                    <Label>Freight (INR)</Label>
-                    <Input type="number" step="0.01" value={form.freightBase} onChange={(e) => setForm({ ...form, freightBase: e.target.value })} />
+                    <Label className="text-xs">Freight (INR)</Label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      inputMode="decimal"
+                      value={form.freightBase}
+                      onChange={(e) => setForm({ ...form, freightBase: e.target.value })}
+                    />
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-6">
-                  <div className="flex items-center gap-2">
+                {/* Tax Treatment Options */}
+                <div className="grid grid-cols-1 gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-subtle)]/50 p-3 sm:grid-cols-2 sm:gap-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <div className="text-xs font-medium">Import Purchase</div>
+                      <div className="text-[11px] text-[var(--text-muted)]">Zero domestic GST; overseas vendor</div>
+                    </div>
                     <Switch checked={form.isImport} onCheckedChange={(v) => setForm({ ...form, isImport: v })} />
-                    <Label>Import Purchase</Label>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-between gap-3 border-t border-[var(--border-default)] pt-2 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
+                    <div>
+                      <div className="text-xs font-medium">Reverse Charge (RCM)</div>
+                      <div className="text-[11px] text-[var(--text-muted)]">Self-assessed GST liability</div>
+                    </div>
                     <Switch checked={form.isReverseCharge} onCheckedChange={(v) => setForm({ ...form, isReverseCharge: v })} />
-                    <Label>Reverse Charge (RCM)</Label>
                   </div>
                 </div>
 
-                <Button type="submit" className="w-full sm:w-auto" disabled={busy || !form.partyId || !form.productId}>
-                  {busy ? "Posting..." : "Post Purchase Bill & Stock Inward"}
-                </Button>
+                {/* Summary & Submit */}
+                <div className="flex flex-col gap-3 border-t border-[var(--border-default)] pt-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="space-y-0.5 text-xs text-[var(--text-secondary)]">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                      <span>
+                        Taxable: <MoneyDisplay amount={preview.taxableBase} />
+                      </span>
+                      <span>
+                        GST: <MoneyDisplay amount={preview.gstAmount} />
+                      </span>
+                      <span>
+                        Freight: <MoneyDisplay amount={preview.freight} />
+                      </span>
+                    </div>
+                    <div className="text-sm font-semibold text-[var(--text-primary)]">
+                      Estimated Total (INR): <MoneyDisplay amount={preview.totalBase} />
+                    </div>
+                  </div>
+
+                  <Button
+                    type="submit"
+                    className="w-full sm:w-auto"
+                    disabled={busy || !form.partyId || !form.productId}
+                  >
+                    {busy ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Posting...
+                      </>
+                    ) : (
+                      "Post Purchase Bill & Stock Inward"
+                    )}
+                  </Button>
+                </div>
               </form>
             </CardContent>
           </Card>
